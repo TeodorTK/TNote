@@ -107,4 +107,10 @@ Infrastructură: `widget/WidgetCommon.kt` (WTheme, WKeys, acțiuni, WidgetUpdate
 Verificarea pe dispozitiv a layoutului pe diferite dimensiuni e încă de făcut.
 
 ## Etape
-1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 ✅ Settings · 6 ✅ Backup/export · 7 ✅ Widgeturi · 8 Optimizare+release semnat
+1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 ✅ Settings · 6 ✅ Backup/export · 7 ✅ Widgeturi · 8 ✅ Optimizare+release semnat (v1.0.0, vezi docs/RELEASE.md)
+
+## Etapa 8 – release
+APK semnat (v2 scheme), R8 + shrink resources, ~3,1 MB, lint curat (0 erori). Detalii în `docs/RELEASE.md`.
+
+## Rămase (pachet „extra”)
+Arhivă, blocare per notiță, șabloane, partajare către TNote (intent-filter text/imagine și fișiere .tnote), scurtături pe iconiță + tile Quick Settings, vedere săptămână/agendă în calendar, import .ics, drag&drop pentru ordine manuală, GitHub Actions.

@@ -1,6 +1,9 @@
 # Changelog
 
-## 0.1.0 (în lucru)
+## 1.0.0
+- Etapa 8: build release semnat (R8, ~3,1 MB), reguli keep pentru Glance/WorkManager, lint curat. Fix: starea setărilor în dialogul de alarmă todo, permisiunea REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, deschiderea ecranelor OEM pe Android 11+, BootReceiver filtrează acțiunile.
+
+## 0.x (etapele 1-7)
 - Etapa 7: widgeturi Glance (Notiță, Todo cu bifare directă, Azi, Calendar lunar), redimensionabile, cu ascundere conținut, deep link spre aplicație.
 - Etapa 6: format .tnote, backup automat în folder (WorkManager, 7 versiuni), restaurare/import (înlocuire sau îmbinare), prompt la prima pornire, export tot/PC/PDF/.tnote per notiță.
 - Etapa 5: Setări complete (teme/accente, limbă, PIN + amprentă, blocare 5 min, coș protejat, ascundere în recents, sonerie/vibrație implicite, categorii cu filtru pe notițe, ecran alarme sigure pe producători).

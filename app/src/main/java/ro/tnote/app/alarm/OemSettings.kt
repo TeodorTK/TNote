@@ -46,10 +46,10 @@ object OemSettings {
 
     /** Deschide ecranul de pornire automata al producatorului; altfel detaliile aplicatiei. */
     fun openAutostart(ctx: Context) {
-        val pm = ctx.packageManager
+        // Fara resolveActivity: pe Android 11+ nu vede pachetele altor aplicatii; incercam direct.
         for ((pkg, cls) in AUTOSTART[manufacturer()].orEmpty()) {
             val i = Intent().setComponent(ComponentName(pkg, cls)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (i.resolveActivity(pm) != null && runCatching { ctx.startActivity(i) }.isSuccess) return
+            if (runCatching { ctx.startActivity(i) }.isSuccess) return
         }
         openAppDetails(ctx)
     }

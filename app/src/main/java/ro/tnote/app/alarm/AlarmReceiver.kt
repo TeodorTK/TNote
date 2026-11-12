@@ -60,7 +60,15 @@ class AlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     @Inject lateinit var scheduler: AlarmScheduler
 
+    private companion object {
+        val HANDLED = setOf(
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
+            "android.intent.action.TIME_SET", Intent.ACTION_TIMEZONE_CHANGED,
+        )
+    }
+
     override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action !in HANDLED) return
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

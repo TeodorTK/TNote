@@ -190,6 +190,7 @@ private fun TodoDetail(vm: TodoViewModel, showBack: Boolean, onBack: () -> Unit)
     val ctx = LocalContext.current
     val list by vm.list.collectAsState()
     val rows by vm.rows.collectAsState()
+    val appSettings by vm.settings.collectAsState()
     val ensureNotif = rememberNotificationPermission()
     var menu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<String?>(null) } // reminder | alarm | rename | delete
@@ -249,7 +250,7 @@ private fun TodoDetail(vm: TodoViewModel, showBack: Boolean, onBack: () -> Unit)
             onRemove = if (l.reminderAt != null) ({ vm.setReminder(null); dialog = null }) else null,
             onDismiss = { dialog = null },
         )
-        "alarm" -> AlarmDialog(l, vm.settings.value.defaultRingtone, vm.settings.value.defaultVibration, onSave = { vm.saveAlarm(it); dialog = null }, onDismiss = { dialog = null })
+        "alarm" -> AlarmDialog(l, appSettings.defaultRingtone, appSettings.defaultVibration, onSave = { vm.saveAlarm(it); dialog = null }, onDismiss = { dialog = null })
         "rename" -> {
             var name by remember { mutableStateOf(l.name) }
             AlertDialog(

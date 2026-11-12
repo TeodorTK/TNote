@@ -10,7 +10,7 @@ Kotlin 2.0.21 · AGP 8.7.3 · Gradle 8.9 · Compose BOM 2024.12.01 · Room 2.6.1
 ```
 source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.toolchain
 ./gradlew :app:assembleDebug     # APK: app/build/outputs/apk/debug/
-./gradlew :app:assembleRelease   # necesită keystore.properties (gitignored)
+./gradlew :app:assembleRelease   # semnat; keystore/tnote-release.jks + keystore.properties (gitignored, SALVEAZĂ-LE; vezi docs/RELEASE.md)
 ```
 `.toolchain/` (JDK17, SDK, gradle) și `keystore.properties`/`*.jks` NU intră în git. Cheia de semnare = aceeași mereu, altfel update-ul peste versiunea veche eșuează.
 
@@ -46,4 +46,4 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - Backup automat în folder SAF ales de utilizator, FĂRĂ criptare (decizie utilizator). Format `.tnote` = ZIP(data.json + attachments/).
 
 ## Starea curentă
-Etapele 1-7 gata (…Backup, Widgeturi). Urmează: 8 Release semnat + optimizare (R8) + pachet „extra” (arhivă, șabloane, share către TNote, scurtături, vedere săptămână/agendă, import .ics).
+Etapele 1-8 gata (v1.0.0 release semnat, vezi `docs/RELEASE.md`). Rămas: pachet „extra” (vezi FEATURES.md). Anterior: 8 Release semnat + optimizare (R8) + pachet „extra” (arhivă, șabloane, share către TNote, scurtături, vedere săptămână/agendă, import .ics).
