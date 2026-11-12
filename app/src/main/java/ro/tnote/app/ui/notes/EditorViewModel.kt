@@ -48,6 +48,7 @@ data class EditorState(
 class EditorViewModel @Inject constructor(
     private val repo: NotesRepository,
     private val attachments: AttachmentStore,
+    private val backup: ro.tnote.app.data.backup.BackupService,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EditorState())
@@ -399,6 +400,33 @@ class EditorViewModel @Inject constructor(
             dirty = false
             _state.update { it.copy(ready = false) }
             onDone()
+        }
+    }
+
+    /** Fisier .tnote cu aceasta notita (se poate importa in alt TNote). */
+    fun exportTnote(cacheDir: java.io.File, onReady: (java.io.File) -> Unit) {
+        viewModelScope.launch {
+            dirty = true
+            flushNow()
+            val id = _state.value.noteId
+            if (id == 0L) return@launch
+            val f = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                java.io.File(cacheDir, "shared").also { it.mkdirs() }.resolve(titleForFile() + ".tnote")
+                    .also { file -> file.outputStream().use { backup.writeNote(id, it) } }
+            }
+            onReady(f)
+        }
+    }
+
+    fun exportPdf(cacheDir: java.io.File, onReady: (java.io.File) -> Unit) {
+        viewModelScope.launch {
+            val s = _state.value
+            val f = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                java.io.File(cacheDir, "shared").also { it.mkdirs() }.resolve(titleForFile() + ".pdf").also { file ->
+                    file.outputStream().use { ro.tnote.app.data.backup.PdfExporter.write(s.title, s.blocks, attachments.dir, it) }
+                }
+            }
+            onReady(f)
         }
     }
 

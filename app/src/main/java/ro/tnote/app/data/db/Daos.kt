@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.Flow
 interface CategoryDao {
     @Query("SELECT * FROM category ORDER BY sortOrder, id")
     fun observeAll(): Flow<List<CategoryEntity>>
+    @Query("SELECT * FROM category ORDER BY id")
+    suspend fun all(): List<CategoryEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(c: CategoryEntity): Long
     @Query("DELETE FROM category WHERE id = :id") suspend fun deleteById(id: Long)
 }
@@ -48,6 +50,12 @@ interface NoteDao {
 
     @Query("SELECT * FROM note WHERE id = :id")
     suspend fun get(id: Long): NoteEntity?
+
+    @Query("SELECT * FROM note ORDER BY id")
+    suspend fun allNotes(): List<NoteEntity>
+
+    @Query("SELECT COUNT(*) FROM note")
+    suspend fun count(): Int
 
     @Query("SELECT COUNT(*) FROM note WHERE pinned = 1 AND deletedAt IS NULL")
     suspend fun pinnedCount(): Int
@@ -141,6 +149,15 @@ interface TodoDao {
     @Query("SELECT * FROM todo_list WHERE deletedAt IS NULL")
     suspend fun allLists(): List<TodoListEntity>
 
+    @Query("SELECT * FROM todo_list ORDER BY id")
+    suspend fun allListsRaw(): List<TodoListEntity>
+
+    @Query("SELECT * FROM todo_item ORDER BY id")
+    suspend fun allItems(): List<TodoItemEntity>
+
+    @Query("SELECT COUNT(*) FROM todo_list")
+    suspend fun count(): Int
+
     @Query("SELECT * FROM todo_item WHERE listId = :listId ORDER BY sortOrder, id")
     fun observeItems(listId: Long): Flow<List<TodoItemEntity>>
 
@@ -210,6 +227,8 @@ interface CalendarDao {
     @Query("DELETE FROM task_occurrence WHERE taskId = :id") suspend fun deleteOccurrences(id: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertOccurrence(o: TaskOccurrenceEntity)
+    @Query("SELECT * FROM task_occurrence") suspend fun allOccurrences(): List<TaskOccurrenceEntity>
+    @Query("SELECT COUNT(*) FROM calendar_task") suspend fun count(): Int
     @Query("SELECT * FROM task_occurrence") fun observeOccurrences(): Flow<List<TaskOccurrenceEntity>>
     @Query("SELECT * FROM task_occurrence WHERE taskId = :id") suspend fun occurrencesOf(id: Long): List<TaskOccurrenceEntity>
 }

@@ -9,11 +9,13 @@ import javax.inject.Inject
 @HiltAndroidApp
 class TNoteApp : Application() {
     @Inject lateinit var notes: NotesRepository
+    @Inject lateinit var backupScheduler: ro.tnote.app.backup.BackupScheduler
 
     override fun onCreate() {
         super.onCreate()
         ro.tnote.app.alarm.Notifications.ensureChannels(this)
         // Curata cosul (>30 zile) la pornire; nu exista serviciu permanent.
+        backupScheduler.start()
         notes.scope.launch { notes.purgeExpiredTrash() }
     }
 }

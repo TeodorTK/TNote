@@ -33,7 +33,7 @@ MVVM + Clean (ui/domain/data), 1 Activity, Compose M3, Room+FTS4, DataStore, Hil
 | Memento (notificare generică, icon, expirat altă culoare, deep link) | ✅ | EditorViewModel.setReminder, NoteEditor (clopoțel), NotesScreen card |
 | Categorii pe notițe + filtrare | ✅ | NotesViewModel, NoteEditor |
 | Arhivă, blocare per notiță, șabloane, partajare către TNote, scurtături/tile | ⬜ pachet „extra” | |
-| Export PDF, .tnote per notiță | ⬜ etapa 6 | |
+| Export PDF și .tnote per notiță | ✅ | PdfExporter, EditorViewModel |
 
 Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de bloc depinde de tastatură (există și Enter pe element gol pentru a ieși din listă); formatarea fără selecție se aplică pe tot blocul.
 
@@ -86,7 +86,14 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 | Notificare implicită calendar | ✅ | SettingsRepository.calendarNotifyDefault |
 | Categorii (creare/redenumire/culoare/ștergere), pe notițe (meniu editor, filtru în listă, punct colorat pe card) și pe taskuri calendar | ✅ | data/CategoryRepository.kt, NotesViewModel.categoryFilter |
 | Ecran „Alarme sigure”: stare notificări / alarme exacte / optimizare baterie + deschide pornirea automată a producătorului (Xiaomi, Huawei, Samsung, OnePlus, Oppo, Vivo) | ✅ | alarm/OemSettings.kt |
-| Backup automat în folder, restaurare la prima pornire, export/import tot | ⬜ etapa 6 | backup/ |
+| Format `.tnote` = ZIP (`manifest.json`, `data.json` versionat, `attachments/`), necriptat (decizie utilizator) | ✅ | data/backup/BackupCodec.kt, BackupService.kt (+teste codec) |
+| Backup automat în folder ales (SAF, rămâne după dezinstalare): la prima modificare peste 2 min (grupat) + zilnic; ultimele 7 versiuni `tnote-backup-<data>.tnote` | ✅ | backup/BackupScheduler.kt (InvalidationTracker + WorkManager), BackupWorker.kt, BackupService.backupToFolder |
+| Restaurare: din folder (listă backupuri) sau din fișier; „Înlocuiește tot” (păstrează id-urile) sau „Adaugă la cele curente” (id-uri noi, categorii îmbinate după nume); reprogramează alarmele; reset UI | ✅ | BackupService.restoreReplace/importMerge, ui/backup/ |
+| Prompt la prima pornire cu baza goală („Restaurezi datele?”) | ✅ | ui/backup/BackupUi.kt (FirstRunPrompt), AppViewModel |
+| Export tot (.tnote), partajare backup, export pentru PC (ZIP: notes/*.md cu atașamente, todo/*.md, calendar.ics, data.json) | ✅ | BackupService.exportForPc |
+| Setările (temă, accent, sortare, notificare calendar, vibrație) intră în backup; PIN și amprenta NU | ✅ | SettingsRepository.exportable/applyExported |
+| Notiță: partajare .tnote (import în alt TNote) și PDF | ✅ | EditorViewModel.exportTnote/exportPdf, data/backup/PdfExporter.kt |
+| Deschidere directă a fișierelor .tnote din alte aplicații (intent-filter) | ⬜ | |
 
 ## Widgeturi (Glance, redimensionabile, fără update periodic)
 | Widget | Status |
@@ -97,4 +104,4 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 | Calendar lunar (nr. taskuri/zi, ◀ ▶, tap zi) | ⬜ |
 
 ## Etape
-1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 ✅ Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat
+1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 ✅ Settings · 6 ✅ Backup/export · 7 Widgeturi · 8 Optimizare+release semnat

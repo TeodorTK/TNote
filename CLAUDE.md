@@ -28,6 +28,7 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - `domain/calendar/` Recurrence, CalendarSchedule, RoHolidays, DayQuery, Ics · `data/CalendarRepository.kt` · `ui/calendar/` (CalendarScreen, MonthView, DayView, TaskEditor, CalendarViewModel)
 - `data/TodoRepository.kt`, `ui/todo/` (TodoScreen, TodoViewModel, AlarmDialog), `ui/common/Dialogs.kt` (ReminderDialog)
 - `security/AppLock.kt` · `domain/security/PinHasher.kt` · `ui/security/LockScreen.kt` · `ui/settings/` (SettingsScreen, SettingsViewModel) · `alarm/OemSettings.kt` · `data/CategoryRepository.kt`
+- `data/backup/` BackupData, BackupCodec, BackupService, PdfExporter, RestoreEvents · `backup/` BackupScheduler, BackupWorker · `ui/backup/` (BackupViewModel, BackupUi)
 - viitor: `widget/`, `backup/`, `security/`
 
 ## Convenții
@@ -37,10 +38,11 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - `NoteDao.updateContent` actualizează doar conținutul (nu pinned/reminderAt): nu folosi `update(entity)` pe notițe din editor.
 - Calendar: bifat/sărit se ține în `task_occurrence` (nu în `task.done`). Orice modificare de task/ocurență => `AlarmScheduler.scheduleCalendarTask(id)`.
 - Blocare: `AppLock` (singleton) e sursa de adevăr; overlay `LockScreen` peste `TNoteRoot` în MainActivity. Coșul folosește același `LockScreen` ca poartă.
+- Backup: orice schimbare de schemă/entități => actualizează `BackupCodec` (+ `FORMAT_VERSION` dacă nu e compatibil) și `BackupCodecTest`. Fișierul e necriptat.
 - Fără servicii permanente: se programează doar următoarea apariție (AlarmManager), reprogramare la BOOT/TIME_SET.
 - FTS: NU folosi `@Insert(REPLACE)` pe `note` (ocolește trigger-ele). Folosește insert/update.
 - Schimbi schema Room -> bump `version` + Migration + test. Nu folosi `fallbackToDestructiveMigration`.
 - Backup automat în folder SAF ales de utilizator, FĂRĂ criptare (decizie utilizator). Format `.tnote` = ZIP(data.json + attachments/).
 
 ## Starea curentă
-Etapele 1-5 gata (schelet, Note, Todo+alarme, Calendar, Setări/securitate). Urmează: 6 Backup/export, 7 Widgeturi, 8 Release.
+Etapele 1-6 gata (schelet, Note, Todo+alarme, Calendar, Setări, Backup). Urmează: 7 Widgeturi, 8 Release.

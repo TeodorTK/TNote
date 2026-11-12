@@ -34,6 +34,16 @@ object Share {
         ctx.startActivity(Intent.createChooser(i, null))
     }
 
+    fun shareFile(ctx: Context, f: File, mime: String) {
+        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+        val i = Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(Intent.createChooser(i, null))
+    }
+
     fun open(ctx: Context, file: File, mime: String) {
         val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
         val i = Intent(Intent.ACTION_VIEW).apply {

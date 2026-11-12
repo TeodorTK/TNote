@@ -96,7 +96,7 @@ object NoteText {
         return sb.toString()
     }
 
-    fun toMarkdown(title: String, blocks: List<Block>): String {
+    fun toMarkdown(title: String, blocks: List<Block>, attachmentPrefix: String? = null): String {
         val nums = blocks.numbering()
         val sb = StringBuilder()
         if (title.isNotBlank()) sb.append("# ").append(title).append("\n\n")
@@ -109,8 +109,8 @@ object NoteText {
                 BlockType.BULLET -> sb.append(pad).append("- ").append(mdInline(b))
                 BlockType.NUMBERED -> sb.append(pad).append(nums[i]).append(". ").append(mdInline(b))
                 BlockType.CHECK -> sb.append(pad).append(if (b.checked) "- [x] " else "- [ ] ").append(mdInline(b))
-                BlockType.IMAGE -> sb.append("*(imagine)*")
-                BlockType.FILE -> sb.append("*(fisier: ${b.name})*")
+                BlockType.IMAGE -> sb.append(if (attachmentPrefix != null) "![${b.name}]($attachmentPrefix/${b.uri})" else "*(imagine)*")
+                BlockType.FILE -> sb.append(if (attachmentPrefix != null) "[${b.name}]($attachmentPrefix/${b.uri})" else "*(fisier: ${b.name})*")
                 BlockType.DIVIDER -> sb.append("---")
                 BlockType.TABLE -> {
                     val ev = SheetEvaluator(b.cells)

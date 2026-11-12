@@ -57,9 +57,18 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(s.hideRecents) { applyRecentsPrivacy(s.hideRecents) }
             TNoteTheme(s.theme, s.accent) {
                 if (ready) {
+                    val epoch by vm.restoreEvents.epoch.collectAsState()
+                    val prompt by vm.showRestorePrompt.collectAsState()
+                    val backupVm: ro.tnote.app.ui.backup.BackupViewModel = androidx.hilt.navigation.compose.hiltViewModel()
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                        TNoteRoot(widthClass = calculateWindowSizeClass(this@MainActivity).widthSizeClass)
+                        androidx.compose.runtime.key(epoch) {
+                            TNoteRoot(widthClass = calculateWindowSizeClass(this@MainActivity).widthSizeClass)
+                        }
                         if (locked) LockScreen(onUnlocked = vm.lock::unlock)
+                        else {
+                            ro.tnote.app.ui.backup.FirstRunPrompt(prompt, backupVm) { vm.showRestorePrompt.value = false }
+                            ro.tnote.app.ui.backup.BackupDialogs(backupVm)
+                        }
                     }
                 } else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             }

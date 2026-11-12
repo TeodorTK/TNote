@@ -175,6 +175,11 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             AssistChip({ editCat = CategoryEntity(name = "", colorArgb = EditorPalette[5]) }, label = { Text(stringResource(R.string.new_category)) }, leadingIcon = { Icon(Icons.Filled.Add, null) })
         }
 
+        Section(R.string.backup_section) {
+            val backupVm: ro.tnote.app.ui.backup.BackupViewModel = hiltViewModel()
+            ro.tnote.app.ui.backup.BackupSettingsContent(backupVm)
+        }
+
         ReliabilitySection()
 
         val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty() }

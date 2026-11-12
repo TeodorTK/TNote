@@ -241,6 +241,16 @@ private fun EditorTopBar(vm: EditorViewModel, s: EditorState, categories: List<r
                     leadingIcon = { Icon(Icons.Filled.Share, null) },
                     onClick = { menu = false; Share.file(ctx, vm.titleForFile() + ".md", "text/markdown", vm.markdown()) },
                 )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.share_pdf)) },
+                    leadingIcon = { Icon(Icons.Filled.Share, null) },
+                    onClick = { menu = false; vm.exportPdf(ctx.cacheDir) { f -> Share.shareFile(ctx, f, "application/pdf") } },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.share_tnote)) },
+                    leadingIcon = { Icon(Icons.Filled.Share, null) },
+                    onClick = { menu = false; vm.exportTnote(ctx.cacheDir) { f -> Share.shareFile(ctx, f, "application/octet-stream") } },
+                )
                 HorizontalDivider()
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.move_to_trash), color = MaterialTheme.colorScheme.error) },
