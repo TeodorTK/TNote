@@ -71,6 +71,16 @@ object OemSettings {
         }
     }
 
+    /** Android 14+: ecranul de alarma pe tot ecranul cere acces special. */
+    fun canFullScreen(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < 34 || ctx.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+
+    fun requestFullScreen(ctx: Context) {
+        if (Build.VERSION.SDK_INT >= 34) runCatching {
+            ctx.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { openAppDetails(ctx) }
+    }
+
     fun notificationsEnabled(ctx: Context) =
         androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled()
 

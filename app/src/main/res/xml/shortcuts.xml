@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="new_note" android:enabled="true" android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/sc_new_note" android:shortcutLongLabel="@string/sc_new_note">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="ro.tnote.app"
+            android:targetClass="ro.tnote.app.MainActivity" android:data="tnote://open/new_note/0">
+            <extra android:name="tnote.type" android:value="new_note" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="new_list" android:enabled="true" android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/sc_new_list" android:shortcutLongLabel="@string/sc_new_list">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="ro.tnote.app"
+            android:targetClass="ro.tnote.app.MainActivity" android:data="tnote://open/new_list/0">
+            <extra android:name="tnote.type" android:value="new_list" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="new_task" android:enabled="true" android:icon="@drawable/ic_notification"
+        android:shortcutShortLabel="@string/sc_new_task" android:shortcutLongLabel="@string/sc_new_task">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="ro.tnote.app"
+            android:targetClass="ro.tnote.app.MainActivity" android:data="tnote://open/new_task/0">
+            <extra android:name="tnote.type" android:value="new_task" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -31,7 +31,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
@@ -220,6 +222,19 @@ private fun EditorTopBar(vm: EditorViewModel, s: EditorState, categories: List<r
                     text = { Text(stringResource(R.string.category)) },
                     leadingIcon = { Icon(Icons.Filled.Label, null) },
                     onClick = { menu = false; categoryDialog = true },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (s.locked) R.string.unlock_note else R.string.lock_note)) },
+                    leadingIcon = { Icon(Icons.Filled.Lock, null) },
+                    onClick = {
+                        menu = false
+                        vm.toggleLock { ok -> if (!ok) Toast.makeText(ctx, ctx.getString(R.string.lock_needs_pin), Toast.LENGTH_LONG).show() }
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (s.archived) R.string.unarchive else R.string.archive)) },
+                    leadingIcon = { Icon(Icons.Filled.Archive, null) },
+                    onClick = { menu = false; vm.archive(onDone) },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.copy_text)) },

@@ -75,6 +75,7 @@ fun CalendarScreen(twoPane: Boolean) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = pageForMonth(YearMonth.from(selected)), pageCount = { PAGER_BASE * 2 })
     var monthPicker by remember { mutableStateOf(false) }
+    var mode by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     val showHolidays = remember { Locale.getDefault().language == "ro" }
 
     // sincronizeaza pager-ul cu ziua aleasa din exterior (deep link, "azi")
@@ -85,6 +86,7 @@ fun CalendarScreen(twoPane: Boolean) {
     val link by DeepLink.target.collectAsState()
     LaunchedEffect(link) {
         link?.takeIf { it.type == DeepLink.TYPE_CAL }?.let { vm.jumpToTask(it.id); DeepLink.consume() }
+        link?.takeIf { it.type == DeepLink.TYPE_NEW_TASK }?.let { vm.newTask(LocalDate.now()); DeepLink.consume() }
         link?.takeIf { it.type == DeepLink.TYPE_DAY }?.let { vm.select(LocalDate.ofEpochDay(it.id)); DeepLink.consume() }
     }
 
@@ -159,8 +161,13 @@ fun CalendarScreen(twoPane: Boolean) {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        if (twoPane) Row(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+    ModeBar(mode) { mode = it }
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        if (mode == 1) WeekView(
+            selected, data, categories, showHolidays, vm::select, vm::setDone, vm::edit, { vm.newTask(it) }, Modifier.fillMaxSize(),
+        ) else if (mode == 2) AgendaView(data, categories, showHolidays, vm::setDone, vm::edit, Modifier.fillMaxSize())
+        else if (twoPane) Row(Modifier.fillMaxSize()) {
             monthPart(Modifier.width(420.dp).fillMaxHeight())
             VerticalDivider()
             dayPart(Modifier.weight(1f).fillMaxHeight())
@@ -173,6 +180,7 @@ fun CalendarScreen(twoPane: Boolean) {
             onClick = { vm.newTask(selected) }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             containerColor = MaterialTheme.colorScheme.primary,
         ) { Icon(Icons.Filled.Add, stringResource(R.string.new_task)) }
+    }
     }
 
     if (monthPicker) {
@@ -212,7 +220,7 @@ fun CalendarScreen(twoPane: Boolean) {
 }
 
 @Composable
-private fun holidayName(h: ro.tnote.app.domain.calendar.Holiday): String = stringResource(
+internal fun holidayName(h: ro.tnote.app.domain.calendar.Holiday): String = stringResource(
     when (h) {
         ro.tnote.app.domain.calendar.Holiday.NEW_YEAR -> R.string.hol_new_year
         ro.tnote.app.domain.calendar.Holiday.BAPTISM -> R.string.hol_baptism

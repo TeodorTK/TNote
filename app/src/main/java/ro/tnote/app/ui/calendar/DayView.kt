@@ -82,7 +82,7 @@ fun DayView(
 }
 
 @Composable
-private fun TaskChip(item: DayItem, categories: List<CategoryEntity>, onToggle: (DayItem, Boolean) -> Unit, onOpen: (DayItem) -> Unit) {
+internal fun TaskChip(item: DayItem, categories: List<CategoryEntity>, onToggle: (DayItem, Boolean) -> Unit, onOpen: (DayItem) -> Unit) {
     val t = item.task
     val color = categories.firstOrNull { it.id == t.categoryId }?.let { Color(it.colorArgb) } ?: MaterialTheme.colorScheme.primary
     Row(

@@ -46,8 +46,8 @@ class NoteWidget : GlanceAppWidget() {
         val theme = WTheme.from(e.settings().settings.first())
         val prefs = widgetPrefs(context, id)
         val noteId = prefs[WKeys.NoteId]
-        val hidden = prefs[WKeys.Hidden] ?: false
         val note = noteId?.let { e.notes().get(it) }?.takeIf { it.deletedAt == null }
+        val hidden = (prefs[WKeys.Hidden] ?: false) || note?.locked == true
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val pickIntent = Intent(context, NoteWidgetConfigActivity::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)

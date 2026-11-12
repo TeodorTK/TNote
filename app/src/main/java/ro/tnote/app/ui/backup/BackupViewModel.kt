@@ -39,6 +39,7 @@ class BackupViewModel @Inject constructor(
     private val service: BackupService,
     private val settingsRepo: SettingsRepository,
     private val events: RestoreEvents,
+    private val calendarRepo: ro.tnote.app.data.CalendarRepository,
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
 
@@ -143,6 +144,14 @@ class BackupViewModel @Inject constructor(
     }
 
     fun cancelPending() { _pending.value?.let { service.discard(it) }; _pending.value = null }
+
+    fun importIcs(uri: Uri) = launchBusy {
+        val text = withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }
+        val notify = settingsRepo.settings.first().calendarNotifyDefault
+        val tasks = ro.tnote.app.domain.calendar.IcsParser.parse(text, notify)
+        tasks.forEach { calendarRepo.save(it) }
+        say(R.string.ics_imported, tasks.size.toString())
+    }
 
     fun markFirstRunHandled() { viewModelScope.launch { settingsRepo.setFirstRunHandled() } }
 }

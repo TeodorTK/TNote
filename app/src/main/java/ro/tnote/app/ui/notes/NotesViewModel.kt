@@ -49,6 +49,11 @@ class NotesViewModel @Inject constructor(
         .flatMapLatest { (q, s, c) -> repo.observe(q).map { list -> sorted(if (c == null) list else list.filter { it.categoryId == c }, s) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
+    val archived: StateFlow<List<NoteListItem>> = repo.observeArchived()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun archive(n: NoteListItem, v: Boolean) { viewModelScope.launch { repo.setArchived(n.id, v); say(if (v) R.string.archived_msg else R.string.unarchived_msg) } }
+
     val trash: StateFlow<List<NoteListItem>> = repo.observeTrash()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 

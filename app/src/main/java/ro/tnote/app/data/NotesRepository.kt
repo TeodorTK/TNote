@@ -36,6 +36,20 @@ class NotesRepository @Inject constructor(
     }
 
     fun observeTrash() = dao.observeTrash()
+    fun observeArchived() = dao.observeArchived()
+
+    suspend fun setArchived(id: Long, v: Boolean) = dao.setArchived(id, v)
+
+    /** Notitele blocate nu isi expun continutul in lista si in cautare (doar titlul). */
+    suspend fun setLocked(id: Long, locked: Boolean) {
+        val e = dao.get(id) ?: return
+        val blocks = BlockCodec.decode(e.blocksJson)
+        dao.setLockedWithText(
+            id, locked,
+            if (locked) NoteText.searchText(e.title, emptyList()) else NoteText.searchText(e.title, blocks),
+            if (locked) "" else NoteText.preview(blocks),
+        )
+    }
 
     private fun ftsQuery(raw: String): String? {
         val tokens = NoteText.strip(raw).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
@@ -49,8 +63,9 @@ class NotesRepository @Inject constructor(
     suspend fun save(base: NoteEntity?, title: String, blocks: List<Block>): Long {
         val now = System.currentTimeMillis()
         val json = BlockCodec.encode(blocks)
-        val plain = NoteText.searchText(title, blocks)
-        val preview = NoteText.preview(blocks)
+        val locked = base != null && base.id != 0L && dao.isLocked(base.id) == true
+        val plain = NoteText.searchText(title, if (locked) emptyList() else blocks)
+        val preview = if (locked) "" else NoteText.preview(blocks)
         if (base == null || base.id == 0L) {
             val e = NoteEntity(
                 title = title, blocksJson = json, plainText = plain, preview = preview,

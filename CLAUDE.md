@@ -29,6 +29,7 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - `data/TodoRepository.kt`, `ui/todo/` (TodoScreen, TodoViewModel, AlarmDialog), `ui/common/Dialogs.kt` (ReminderDialog)
 - `security/AppLock.kt` · `domain/security/PinHasher.kt` · `ui/security/LockScreen.kt` · `ui/settings/` (SettingsScreen, SettingsViewModel) · `alarm/OemSettings.kt` · `data/CategoryRepository.kt`
 - `data/backup/` BackupData, BackupCodec, BackupService, PdfExporter, RestoreEvents · `backup/` BackupScheduler, BackupWorker · `ui/backup/` (BackupViewModel, BackupUi)
+- `share/ShareIntake.kt` · `tile/NewNoteTileService.kt` · `domain/calendar/IcsParser.kt` · `ui/calendar/WeekAgenda.kt` · `ui/notes/{Templates,ArchiveScreen}.kt`
 - `widget/` NoteWidget, TodoWidget, TodayWidget, MonthWidget, WidgetCommon (WTheme, acțiuni, WidgetUpdater), WidgetConfig · `res/xml/widget_*_info.xml`, `backup/`, `security/`
 
 ## Convenții
@@ -46,4 +47,4 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - Backup automat în folder SAF ales de utilizator, FĂRĂ criptare (decizie utilizator). Format `.tnote` = ZIP(data.json + attachments/).
 
 ## Starea curentă
-Etapele 1-8 gata (v1.0.0 release semnat, vezi `docs/RELEASE.md`). Rămas: pachet „extra” (vezi FEATURES.md). Anterior: 8 Release semnat + optimizare (R8) + pachet „extra” (arhivă, șabloane, share către TNote, scurtături, vedere săptămână/agendă, import .ics).
+Etapele 1-8 + pachetul „extra” gata (v1.1.0 release semnat, vezi `docs/RELEASE.md`). Rămas doar drag&drop. Anterior: 8 Release semnat + optimizare (R8) + pachet „extra” (arhivă, șabloane, share către TNote, scurtături, vedere săptămână/agendă, import .ics).

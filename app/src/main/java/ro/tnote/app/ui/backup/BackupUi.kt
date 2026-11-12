@@ -104,6 +104,7 @@ fun BackupSettingsContent(vm: BackupViewModel) {
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? -> uri?.let(vm::setFolder) }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> uri?.let(vm::loadForImport) }
+    val icsPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> uri?.let(vm::importIcs) }
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? -> uri?.let(vm::exportAll) }
     val pcPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? -> uri?.let(vm::exportForPc) }
 
@@ -126,6 +127,7 @@ fun BackupSettingsContent(vm: BackupViewModel) {
         OutlinedButton({ vm.backupNow() }, Modifier.fillMaxWidth(), enabled = s.backupFolder != null) { Text(stringResource(R.string.backup_now)) }
         OutlinedButton({ vm.showFolderBackups() }, Modifier.fillMaxWidth(), enabled = s.backupFolder != null) { Text(stringResource(R.string.restore_from_folder)) }
         OutlinedButton({ importPicker.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.import_file)) }
+        OutlinedButton({ icsPicker.launch(arrayOf("text/calendar", "*/*")) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.import_ics)) }
         Text(stringResource(R.string.export_section), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
         OutlinedButton({ exportPicker.launch(vm.defaultFileName(".tnote")) }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_all)) }
         OutlinedButton({ vm.shareAll { f -> Share.shareFile(ctx, f, "application/octet-stream") } }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.share_all)) }

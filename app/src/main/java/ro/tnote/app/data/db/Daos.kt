@@ -42,6 +42,18 @@ interface NoteDao {
     @Query("SELECT $LIST_COLS FROM note WHERE deletedAt IS NULL AND archived = 0")
     fun observeActive(): Flow<List<NoteListItem>>
 
+    @Query("SELECT $LIST_COLS FROM note WHERE deletedAt IS NULL AND archived = 1 ORDER BY updatedAt DESC")
+    fun observeArchived(): Flow<List<NoteListItem>>
+
+    @Query("UPDATE note SET archived = :v, pinned = 0 WHERE id = :id")
+    suspend fun setArchived(id: Long, v: Boolean)
+
+    @Query("SELECT locked FROM note WHERE id = :id")
+    suspend fun isLocked(id: Long): Boolean?
+
+    @Query("UPDATE note SET locked = :v, plainText = :plain, preview = :preview WHERE id = :id")
+    suspend fun setLockedWithText(id: Long, v: Boolean, plain: String, preview: String)
+
     @Query("SELECT $LIST_COLS FROM note WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun observeTrash(): Flow<List<NoteListItem>>
 

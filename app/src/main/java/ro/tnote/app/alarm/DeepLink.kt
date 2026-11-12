@@ -14,13 +14,17 @@ object DeepLink {
     const val TYPE_CAL = "cal"
     /** id = epochDay: deschide calendarul pe acea zi. */
     const val TYPE_DAY = "day"
+    const val TYPE_NEW_NOTE = "new_note"
+    const val TYPE_NEW_LIST = "new_list"
+    const val TYPE_NEW_TASK = "new_task"
 
     val target = MutableStateFlow<Target?>(null)
 
     fun fromIntent(intent: Intent?) {
         val t = intent?.getStringExtra(EXTRA_TYPE) ?: return
         val id = intent.getLongExtra(EXTRA_ID, -1)
-        if (id >= 0) target.value = Target(t, id)
+        if (t.startsWith("new_")) target.value = Target(t, 0)
+        else if (id >= 0) target.value = Target(t, id)
         intent.removeExtra(EXTRA_TYPE)
     }
 

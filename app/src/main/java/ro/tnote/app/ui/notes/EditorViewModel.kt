@@ -37,6 +37,10 @@ data class EditorState(
     val pinned: Boolean = false,
     val reminderAt: Long? = null,
     val categoryId: Long? = null,
+    val locked: Boolean = false,
+    val archived: Boolean = false,
+    /** Notita blocata si inca neautentificata in aceasta sesiune. */
+    val needsAuth: Boolean = false,
     val focus: FocusReq? = null,
     /** Se incrementeaza cand textul unui bloc se schimba din afara campului (split, merge, undo). */
     val syncTick: Int = 0,
@@ -49,10 +53,25 @@ class EditorViewModel @Inject constructor(
     private val repo: NotesRepository,
     private val attachments: AttachmentStore,
     private val backup: ro.tnote.app.data.backup.BackupService,
+    private val appLock: ro.tnote.app.security.AppLock,
 ) : ViewModel() {
+    private val authed = HashSet<Long>()
+    var pendingTemplate: Pair<String, List<Block>>? = null
+
+
+    fun authenticated() {
+        authed += _state.value.noteId
+        _state.update { it.copy(needsAuth = false) }
+    }
+
 
     private val _state = MutableStateFlow(EditorState())
     val state: StateFlow<EditorState> = _state.asStateFlow()
+
+    // ATENTIE: dupa _state (ordinea de initializare conteaza; collect ruleaza imediat pe Main.immediate)
+    init {
+        viewModelScope.launch { appLock.locked.collect { if (it) { authed.clear(); _state.update { s -> if (s.locked && s.noteId != 0L) s.copy(needsAuth = true) else s } } } }
+    }
 
     private var base: NoteEntity? = null
     private val undoStack = ArrayDeque<List<Block>>()
@@ -78,13 +97,20 @@ class EditorViewModel @Inject constructor(
             selBlock = null
             if (id == 0L) {
                 base = null
-                val first = Block()
-                _state.value = EditorState(ready = true, blocks = listOf(first), focus = FocusReq(first.id, 0, ++focusCounter))
+                val tpl = pendingTemplate
+                pendingTemplate = null
+                val blocks = tpl?.second?.ifEmpty { null } ?: listOf(Block())
+                val target = blocks.firstOrNull { it.type.isText && it.text.isEmpty() } ?: blocks.first()
+                _state.value = EditorState(
+                    ready = true, title = tpl?.first.orEmpty(), blocks = blocks,
+                    focus = if (target.type.isText) FocusReq(target.id, 0, ++focusCounter) else null,
+                )
             } else {
                 val e = withContext(kotlinx.coroutines.Dispatchers.IO) { repo.load(id) }
                 base = e
                 val blocks = e?.let { BlockCodec.decode(it.blocksJson) }.orEmpty().ifEmpty { listOf(Block()) }
-                _state.value = EditorState(ready = true, noteId = id, title = e?.title.orEmpty(), blocks = blocks, pinned = e?.pinned == true, reminderAt = e?.reminderAt, categoryId = e?.categoryId)
+                _state.value = EditorState(ready = true, noteId = id, title = e?.title.orEmpty(), blocks = blocks, pinned = e?.pinned == true, reminderAt = e?.reminderAt, categoryId = e?.categoryId, locked = e?.locked == true, archived = e?.archived == true,
+                    needsAuth = e?.locked == true && appLock.config.lockEnabled && id !in authed)
             }
             dirty = false
         }
@@ -389,6 +415,45 @@ class EditorViewModel @Inject constructor(
             withContext(kotlinx.coroutines.Dispatchers.IO) { repo.setCategory(id, cat) }
             _state.update { it.copy(categoryId = cat) }
             onResult(true)
+        }
+    }
+
+    /** Blocare/deblocare notita. Necesita blocarea aplicatiei (PIN) activata. */
+    fun toggleLock(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            if (!appLock.config.lockEnabled) { onResult(false); return@launch }
+            dirty = true
+            flushNow()
+            val id = _state.value.noteId
+            if (id == 0L) { onResult(false); return@launch }
+            val to = !_state.value.locked
+            withContext(kotlinx.coroutines.Dispatchers.IO) { repo.setLocked(id, to) }
+            if (to) authed += id
+            _state.update { it.copy(locked = to) }
+            onResult(true)
+        }
+    }
+
+    fun archive(onDone: () -> Unit) {
+        viewModelScope.launch {
+            dirty = true
+            flushNow()
+            val id = _state.value.noteId
+            if (id != 0L) withContext(kotlinx.coroutines.Dispatchers.IO) { repo.setArchived(id, !_state.value.archived) }
+            dirty = false
+            _state.update { it.copy(ready = false) }
+            onDone()
+        }
+    }
+
+    /** Continut primit din alta aplicatie (Partajeaza -> TNote). */
+    fun openShared(title: String, text: String, images: List<android.net.Uri>) {
+        pendingTemplate = title to text.lines().map { Block(text = it) }.ifEmpty { listOf(Block()) }
+        open(0)
+        viewModelScope.launch {
+            dirty = true
+            images.forEach { attach(it, image = true) }
+            scheduleSave()
         }
     }
 

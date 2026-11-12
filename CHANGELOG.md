@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+- Fix crash la pornire când blocarea (PIN/amprentă) e activă: EditorViewModel folosea starea înainte de inițializare (verificat pe emulator Android 15, release build).
+- Fix: scurtăturile de pe iconiță nu mai sunt tratate ca import de backup.
+- Nou: verificare „Alarmă pe tot ecranul permisă” (Android 14+) în Alarme sigure; permisiunea de notificări se cere la prima pornire.
+- Testat pe emulator: 19.000 de evenimente aleatorii fără crash; notificare calendar, alarmă (sunet USAGE_ALARM, amânare 5 min, ecran peste lockscreen, oprire).
+
+## 1.1.0
+- Pachet extra: arhivă, blocare pe notiță, șabloane, partajare către TNote (text/imagini/.tnote), scurtături + tile, calendar săptămână/agendă, import .ics, GitHub Actions.
+
 ## 1.0.0
 - Etapa 8: build release semnat (R8, ~3,1 MB), reguli keep pentru Glance/WorkManager, lint curat. Fix: starea setărilor în dialogul de alarmă todo, permisiunea REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, deschiderea ecranelor OEM pe Android 11+, BootReceiver filtrează acțiunile.
 

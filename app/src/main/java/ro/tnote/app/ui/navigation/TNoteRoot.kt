@@ -45,11 +45,13 @@ fun TNoteRoot(widthClass: WindowWidthSizeClass) {
     var tab by rememberSaveable { mutableStateOf(Tab.NOTES) }
     val useRail = widthClass != WindowWidthSizeClass.Compact
     val link by ro.tnote.app.alarm.DeepLink.target.collectAsState()
+    val shared by ro.tnote.app.share.ShareIntake.content.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(shared) { if (shared != null) tab = Tab.NOTES }
     androidx.compose.runtime.LaunchedEffect(link) {
         when (link?.type) {
-            ro.tnote.app.alarm.DeepLink.TYPE_NOTE -> tab = Tab.NOTES
-            ro.tnote.app.alarm.DeepLink.TYPE_TODO -> tab = Tab.TODO
-            ro.tnote.app.alarm.DeepLink.TYPE_CAL, ro.tnote.app.alarm.DeepLink.TYPE_DAY -> tab = Tab.CALENDAR
+            ro.tnote.app.alarm.DeepLink.TYPE_NOTE, ro.tnote.app.alarm.DeepLink.TYPE_NEW_NOTE -> tab = Tab.NOTES
+            ro.tnote.app.alarm.DeepLink.TYPE_TODO, ro.tnote.app.alarm.DeepLink.TYPE_NEW_LIST -> tab = Tab.TODO
+            ro.tnote.app.alarm.DeepLink.TYPE_CAL, ro.tnote.app.alarm.DeepLink.TYPE_DAY, ro.tnote.app.alarm.DeepLink.TYPE_NEW_TASK -> tab = Tab.CALENDAR
         }
     }
 

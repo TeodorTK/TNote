@@ -112,5 +112,17 @@ Verificarea pe dispozitiv a layoutului pe diferite dimensiuni e încă de făcut
 ## Etapa 8 – release
 APK semnat (v2 scheme), R8 + shrink resources, ~3,1 MB, lint curat (0 erori). Detalii în `docs/RELEASE.md`.
 
-## Rămase (pachet „extra”)
-Arhivă, blocare per notiță, șabloane, partajare către TNote (intent-filter text/imagine și fișiere .tnote), scurtături pe iconiță + tile Quick Settings, vedere săptămână/agendă în calendar, import .ics, drag&drop pentru ordine manuală, GitHub Actions.
+## Pachetul „extra” (v1.1.0)
+| Funcție | Unde |
+|---|---|
+| Arhivă (meniu card/editor, ecran Arhivă din listă, dezarhivare) | NotesRepository.setArchived, ui/notes/ArchiveScreen.kt |
+| Blocare pe notiță: cere PIN/amprentă la deschidere (necesită PIN activ), fără previzualizare/conținut în listă și căutare (doar titlul), widget-ul o ascunde | EditorViewModel.toggleLock/needsAuth, NotesRepository.setLocked, NotesScreen (poartă LockScreen) |
+| Șabloane (Goală, Ședință, Listă de cumpărături, Jurnal) la „Notiță nouă” | ui/notes/Templates.kt |
+| Partajare către TNote: text (cu subiect ca titlu), imagini (una/mai multe); fișiere .tnote (SEND octet-stream sau VIEW) -> dialog de import | share/ShareIntake.kt, AndroidManifest (intent-filters), MainActivity |
+| Scurtături pe iconiță (Notiță/Listă/Task nou) și tile Quick Settings „Notiță nouă” | res/xml/shortcuts.xml, tile/NewNoteTileService.kt, DeepLink.TYPE_NEW_* |
+| Calendar: vedere Lună / Săptămână / Agendă (120 zile) | ui/calendar/WeekAgenda.kt, CalendarScreen (mode) |
+| Import .ics (SUMMARY, DESCRIPTION, DTSTART/DTEND, UTC->local, toată ziua, RRULE zilnic/săptămânal/lunar/anual/INTERVAL/UNTIL/COUNT) | domain/calendar/IcsParser.kt (+teste), BackupViewModel.importIcs |
+| GitHub Actions: teste + APK debug; release semnat doar dacă există secretele `KEYSTORE_BASE64` și `KEYSTORE_PASSWORD` | docs/ci/build.yml (de copiat manual în .github/workflows/) |
+
+## Încă nefăcut
+Drag & drop pentru ordinea manuală a notițelor/itemilor (există „Mută sus/jos” din meniu). Vedere săptămână cu coloane pe tabletă (acum lista de zile).

@@ -309,11 +309,13 @@ private fun ReliabilitySection() {
     val exact = remember(tick) { OemSettings.canScheduleExact(ctx) }
     val notif = remember(tick) { OemSettings.notificationsEnabled(ctx) }
     val battery = remember(tick) { OemSettings.ignoringBatteryOptimizations(ctx) }
+    val fullScreen = remember(tick) { OemSettings.canFullScreen(ctx) }
     Section(R.string.reliable_alarms) {
         Text(stringResource(R.string.reliable_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         StatusRow(R.string.status_notifications, notif) { OemSettings.openNotificationSettings(ctx) }
         StatusRow(R.string.status_exact_alarms, exact) { OemSettings.requestExactAlarm(ctx) }
         StatusRow(R.string.status_battery, battery) { OemSettings.requestIgnoreBatteryOptimizations(ctx) }
+        StatusRow(R.string.status_full_screen, fullScreen) { OemSettings.requestFullScreen(ctx) }
         OutlinedButton({ OemSettings.openAutostart(ctx) }, Modifier.fillMaxWidth()) {
             Text(stringResource(if (OemSettings.isAggressive()) R.string.open_autostart_oem else R.string.open_app_settings))
         }

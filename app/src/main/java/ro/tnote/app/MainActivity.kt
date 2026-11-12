@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         ro.tnote.app.alarm.DeepLink.fromIntent(intent)
+        ro.tnote.app.share.ShareIntake.handle(intent)
     }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
@@ -49,6 +50,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ro.tnote.app.alarm.DeepLink.fromIntent(intent)
+        ro.tnote.app.share.ShareIntake.handle(intent)
         setContent {
             val vm: AppViewModel = hiltViewModel()
             val s by vm.settings.collectAsState()
@@ -60,12 +62,18 @@ class MainActivity : AppCompatActivity() {
                     val epoch by vm.restoreEvents.epoch.collectAsState()
                     val prompt by vm.showRestorePrompt.collectAsState()
                     val backupVm: ro.tnote.app.ui.backup.BackupViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+                    val importUri by ro.tnote.app.share.ShareIntake.importUri.collectAsState()
+                    LaunchedEffect(importUri) {
+                        importUri?.let { backupVm.loadForImport(it); ro.tnote.app.share.ShareIntake.importUri.value = null }
+                    }
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                         androidx.compose.runtime.key(epoch) {
                             TNoteRoot(widthClass = calculateWindowSizeClass(this@MainActivity).widthSizeClass)
                         }
                         if (locked) LockScreen(onUnlocked = vm.lock::unlock)
                         else {
+                            val askNotif = ro.tnote.app.ui.common.rememberNotificationPermission()
+                            LaunchedEffect(Unit) { askNotif() }
                             ro.tnote.app.ui.backup.FirstRunPrompt(prompt, backupVm) { vm.showRestorePrompt.value = false }
                             ro.tnote.app.ui.backup.BackupDialogs(backupVm)
                         }

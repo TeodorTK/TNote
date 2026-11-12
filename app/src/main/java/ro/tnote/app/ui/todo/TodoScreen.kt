@@ -91,6 +91,7 @@ fun TodoScreen(twoPane: Boolean) {
     val link by DeepLink.target.collectAsState()
     LaunchedEffect(link) {
         link?.takeIf { it.type == DeepLink.TYPE_TODO }?.let { openId = it.id; DeepLink.consume() }
+        link?.takeIf { it.type == DeepLink.TYPE_NEW_LIST }?.let { creating = true; DeepLink.consume() }
     }
 
     val list: @Composable (Modifier) -> Unit = { m ->

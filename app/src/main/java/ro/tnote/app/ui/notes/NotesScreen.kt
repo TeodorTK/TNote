@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
@@ -69,15 +71,29 @@ fun NotesScreen(twoPane: Boolean) {
     // null = nimic deschis, 0 = notita noua
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
+    var showArchive by rememberSaveable { mutableStateOf(false) }
+    var pickTemplate by remember { mutableStateOf(false) }
+    var nonce by remember { mutableStateOf(0) }
     val editorState by editorVm.state.collectAsState()
     val categories by listVm.categories.collectAsState()
     val lockVm: ro.tnote.app.ui.security.LockViewModel = hiltViewModel()
 
-    LaunchedEffect(openId) { openId?.let { editorVm.open(it) } }
+    LaunchedEffect(openId, nonce) { openId?.let { editorVm.open(it) } }
     val link by ro.tnote.app.alarm.DeepLink.target.collectAsState()
     LaunchedEffect(link) {
         link?.takeIf { it.type == ro.tnote.app.alarm.DeepLink.TYPE_NOTE }?.let {
-            showTrash = false; openId = it.id; ro.tnote.app.alarm.DeepLink.consume()
+            showTrash = false; showArchive = false; openId = it.id; ro.tnote.app.alarm.DeepLink.consume()
+        }
+        link?.takeIf { it.type == ro.tnote.app.alarm.DeepLink.TYPE_NEW_NOTE }?.let {
+            showTrash = false; showArchive = false; openId = 0L; nonce++; ro.tnote.app.alarm.DeepLink.consume()
+        }
+    }
+    val shared by ro.tnote.app.share.ShareIntake.content.collectAsState()
+    LaunchedEffect(shared) {
+        shared?.let {
+            showTrash = false; showArchive = false; openId = 0L
+            editorVm.openShared(it.title, it.text, it.images)
+            ro.tnote.app.share.ShareIntake.consume()
         }
     }
     LaunchedEffect(Unit) {
@@ -92,14 +108,34 @@ fun NotesScreen(twoPane: Boolean) {
         return
     }
 
+    if (showArchive) {
+        BackHandler { showArchive = false }
+        ArchiveScreen(listVm, onBack = { showArchive = false }, onOpen = { showArchive = false; openId = it })
+        return
+    }
+
     val closeEditor = { openId = null }
+    if (pickTemplate) TemplateDialog(
+        onPick = { t ->
+            pickTemplate = false
+            editorVm.pendingTemplate = Templates.build(ctx, t)
+            openId = 0L; nonce++
+        },
+        onDismiss = { pickTemplate = false },
+    )
+    val editorBody: @Composable (Boolean) -> Unit = { back ->
+        if (editorState.ready && editorState.needsAuth) {
+            ro.tnote.app.ui.security.LockScreen(onUnlocked = editorVm::authenticated, onCancel = closeEditor)
+        } else NoteEditor(editorVm, categories, dir, showBack = back, onBack = closeEditor)
+    }
     val list: @Composable (Modifier) -> Unit = { m ->
         NotesList(
             vm = listVm, modifier = m,
             selectedId = if (twoPane) editorState.noteId.takeIf { it != 0L } else null,
             onOpen = { openId = it },
-            onNew = { openId = 0L },
+            onNew = { pickTemplate = true },
             onTrash = { showTrash = true },
+            onArchive = { showArchive = true },
         )
     }
 
@@ -108,14 +144,14 @@ fun NotesScreen(twoPane: Boolean) {
             list(Modifier.width(360.dp).fillMaxSize())
             VerticalDivider()
             Box(Modifier.weight(1f).fillMaxSize()) {
-                if (openId != null) NoteEditor(editorVm, categories, dir, showBack = false, onBack = closeEditor)
+                if (openId != null) editorBody(false)
                 else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.pick_a_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     } else if (openId != null) {
-        NoteEditor(editorVm, categories, dir, showBack = true, onBack = closeEditor)
+        editorBody(true)
     } else {
         list(Modifier.fillMaxSize())
     }
@@ -130,6 +166,7 @@ private fun NotesList(
     onOpen: (Long) -> Unit,
     onNew: () -> Unit,
     onTrash: () -> Unit,
+    onArchive: () -> Unit,
 ) {
     val notes by vm.notes.collectAsState()
     val query by vm.query.collectAsState()
@@ -158,6 +195,7 @@ private fun NotesList(
                         }
                     }
                 }
+                IconButton(onClick = onArchive) { Icon(Icons.Filled.Archive, stringResource(R.string.archive)) }
                 IconButton(onClick = onTrash) { Icon(Icons.Filled.Delete, stringResource(R.string.trash)) }
             }
             val cats by vm.categories.collectAsState()
@@ -230,6 +268,7 @@ private fun NoteCard(n: NoteListItem, selected: Boolean, manual: Boolean, vm: No
                     } else Box(Modifier.weight(1f))
                     if (catColor != null) Box(Modifier.padding(start = 4.dp).size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(catColor)))
                     if (reminderColor != null) Icon(Icons.Filled.NotificationsActive, null, tint = reminderColor, modifier = Modifier.padding(start = 4.dp))
+                    if (n.locked) Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).size(18.dp))
                     if (n.pinned) Icon(Icons.Filled.PushPin, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
                 }
                 if (n.preview.isNotBlank()) {
@@ -254,10 +293,35 @@ private fun NoteCard(n: NoteListItem, selected: Boolean, manual: Boolean, vm: No
                 DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, leadingIcon = { Icon(Icons.Filled.ArrowDownward, null) }, onClick = { vm.move(n, 1) })
             }
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.archive)) },
+                leadingIcon = { Icon(Icons.Filled.Archive, null) },
+                onClick = { menu = false; vm.archive(n, true) },
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.move_to_trash), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
                 onClick = { menu = false; vm.trash(n) },
             )
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TemplateDialog(onPick: (NoteTemplate) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_note)) },
+        text = {
+            Column {
+                NoteTemplate.entries.forEach { t ->
+                    Text(
+                        stringResource(t.label), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.fillMaxWidth().combinedClickable(onClick = { onPick(t) }).padding(vertical = 12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
