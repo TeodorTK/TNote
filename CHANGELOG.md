@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+- Redesign complet după mockup-ul aprobat: temă Grafit + accent, font de titluri Space Grotesk (inclus, offline), bară de navigare plutitoare ascunsă în editoare și când e deschisă tastatura, antete mari cu data, carduri noi pentru notițe (etichetă categorie, memento „Mâine 09:00”, secțiuni Fixate/Recente), editor cu etichete și bară de formatare plutitoare, Todo cu progres circular, bife rotunde și „Terminate” pliabil, calendar cu selector Lună/Săptămână/Agendă și panou al zilei, Setări pe sub-pagini, ecran de deblocare nou.
+- Fix: textul fără culoare explicită apărea negru; iconițele barei de stare erau închise pe fundal închis; conținutul intra sub bara de stare.
+- Testat pe emulator (release, R8): 13.000 de evenimente aleatorii fără crash.
+
 ## 1.1.1
 - Fix crash la pornire când blocarea (PIN/amprentă) e activă: EditorViewModel folosea starea înainte de inițializare (verificat pe emulator Android 15, release build).
 - Fix: scurtăturile de pe iconiță nu mai sunt tratate ca import de backup.

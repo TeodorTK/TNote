@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -130,17 +132,34 @@ fun NoteEditor(vm: EditorViewModel, categories: List<ro.tnote.app.data.db.Catego
             val nums = remember(s.blocks) { s.blocks.numbering() }
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 24.dp),
             ) {
+                item(key = "meta") {
+                    val cat = categories.firstOrNull { it.id == s.categoryId }
+                    if (cat != null || s.reminderAt != null || s.pinned || s.locked) Row(
+                        Modifier.padding(top = 4.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (cat != null) ro.tnote.app.ui.common.Tag(cat.name, Color(cat.colorArgb))
+                        s.reminderAt?.let {
+                            ro.tnote.app.ui.common.Tag(
+                                ro.tnote.app.ui.common.reminderLabel(it),
+                                if (it < System.currentTimeMillis()) MaterialTheme.colorScheme.error else ro.tnote.app.ui.theme.T.colors.reminder,
+                                icon = Icons.Filled.NotificationsActive,
+                            )
+                        }
+                        if (s.pinned) ro.tnote.app.ui.common.Tag(stringResource(R.string.pinned_section), MaterialTheme.colorScheme.primary, icon = Icons.Filled.PushPin)
+                        if (s.locked) ro.tnote.app.ui.common.Tag(stringResource(R.string.lock_note), ro.tnote.app.ui.theme.T.colors.muted, icon = Icons.Filled.Lock)
+                    }
+                }
                 item(key = "title") {
                     BasicTextField(
                         value = s.title,
                         onValueChange = vm::setTitle,
-                        textStyle = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface),
+                        textStyle = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         decorationBox = { inner ->
                             Box {
-                                if (s.title.isEmpty()) Text(stringResource(R.string.note_title_hint), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                                if (s.title.isEmpty()) Text(stringResource(R.string.note_title_hint), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
                                 inner()
                             }
                         },
@@ -195,13 +214,17 @@ private fun EditorTopBar(vm: EditorViewModel, s: EditorState, categories: List<r
             onDismiss = { reminderDialog = false },
         )
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showBack) IconButton(onClick = closeAndSave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-        Box(Modifier.weight(1f))
+        Text(
+            if (s.noteId != 0L) stringResource(R.string.saved_now) else "",
+            Modifier.weight(1f).padding(start = if (showBack) 0.dp else 16.dp), fontSize = 12.sp,
+            color = ro.tnote.app.ui.theme.T.colors.faint,
+        )
         IconButton(onClick = { ensureNotif(); reminderDialog = true }) {
             Icon(
                 Icons.Filled.NotificationsActive, stringResource(R.string.reminder),
-                tint = s.reminderAt?.let { if (it < System.currentTimeMillis()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary }
+                tint = s.reminderAt?.let { if (it < System.currentTimeMillis()) MaterialTheme.colorScheme.error else ro.tnote.app.ui.theme.T.colors.reminder }
                     ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -345,13 +368,18 @@ private fun TextBlock(b: Block, number: Int, s: EditorState, vm: EditorViewModel
         when (b.type) {
             BlockType.BULLET -> Text("•", Modifier.width(24.dp).padding(top = 1.dp), fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
             BlockType.NUMBERED -> Text("$number.", Modifier.width(28.dp), fontSize = 16.sp, color = MaterialTheme.colorScheme.primary)
-            BlockType.CHECK -> Checkbox(
-                checked = b.checked, onCheckedChange = { vm.setChecked(b.id, it) },
-                modifier = Modifier.size(24.dp).padding(end = 0.dp),
-            )
+            BlockType.CHECK -> Box(Modifier.size(width = 28.dp, height = 24.dp), contentAlignment = Alignment.CenterStart) {
+                val on = b.checked
+                Box(
+                    Modifier.size(20.dp).clip(CircleShape)
+                        .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .then(if (on) Modifier else Modifier.border(2.dp, Color(0xFF4A5160), CircleShape))
+                        .clickable { vm.setChecked(b.id, !on) },
+                    contentAlignment = Alignment.Center,
+                ) { if (on) Icon(Icons.Filled.Check, null, Modifier.size(13.dp), tint = ro.tnote.app.ui.theme.T.colors.onAccent) }
+            }
             else -> {}
         }
-        if (b.type == BlockType.CHECK) Box(Modifier.width(8.dp))
         BasicTextField(
             value = tfv,
             onValueChange = { nv ->
@@ -389,8 +417,14 @@ private fun FormatToolbar(vm: EditorViewModel, s: EditorState, onImage: () -> Un
     var colorMenu by remember { mutableStateOf(false) }
     var bgMenu by remember { mutableStateOf(false) }
     var insertMenu by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth().imePadding().navigationBarsPadding()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, ro.tnote.app.ui.theme.T.colors.border),
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             TB(Icons.Filled.FormatBold, R.string.fmt_bold) { vm.toggleFormat(Fmt.BOLD) }
             TB(Icons.Filled.FormatItalic, R.string.fmt_italic) { vm.toggleFormat(Fmt.ITALIC) }
             TB(Icons.Filled.FormatUnderlined, R.string.fmt_underline) { vm.toggleFormat(Fmt.UNDERLINE) }

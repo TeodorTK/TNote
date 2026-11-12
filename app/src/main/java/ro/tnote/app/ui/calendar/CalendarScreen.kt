@@ -1,5 +1,14 @@
 package ro.tnote.app.ui.calendar
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
+
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -91,6 +100,8 @@ fun CalendarScreen(twoPane: Boolean) {
     }
 
     val task = editing
+    LaunchedEffect(task != null) { ro.tnote.app.ui.common.Chrome.hideNav = task != null }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ro.tnote.app.ui.common.Chrome.hideNav = false } }
     if (task != null) {
         BackHandler { vm.closeEditor() }
         TaskEditor(
@@ -105,41 +116,60 @@ fun CalendarScreen(twoPane: Boolean) {
     val items = remember(data, selected) { data.on(selected) }
     val holiday = remember(selected, showHolidays) { if (showHolidays) RoHolidays.forYear(selected.year)[selected] else null }
 
-    val monthPart: @Composable (Modifier) -> Unit = { m ->
-        Column(m) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_month))
-                }
+    val navInset = ro.tnote.app.ui.navigation.LocalNavInset.current
+    val tc = ro.tnote.app.ui.theme.T.colors
+
+    val header: @Composable () -> Unit = {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { monthPicker = true }, verticalAlignment = Alignment.Bottom) {
                 Text(
-                    month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() } + " " + month.year,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).clickable { monthPicker = true }.padding(8.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.headlineMedium, maxLines = 1,
                 )
-                IconButton({ vm.select(LocalDate.now()) }) { Icon(Icons.Filled.Today, stringResource(R.string.today)) }
-                IconButton({ scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_month))
+                Text(" ${month.year}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Medium, color = tc.faint)
+            }
+            ro.tnote.app.ui.common.SquareIconButton(Icons.Filled.Today, stringResource(R.string.today), size = 40.dp) { vm.select(LocalDate.now()) }
+            if (mode == 0) {
+                ro.tnote.app.ui.common.SquareIconButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_month), size = 40.dp) {
+                    scope.launch { pager.animateScrollToPage(pager.currentPage - 1) }
+                }
+                ro.tnote.app.ui.common.SquareIconButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_month), size = 40.dp) {
+                    scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
                 }
             }
+        }
+    }
+
+    val monthPart: @Composable (Modifier) -> Unit = { m ->
+        Column(m.padding(top = 6.dp)) {
             WeekdayHeader()
-            MonthPager(pager, data, selected, showHolidays, vm::select)
+            MonthPager(pager, data, selected, showHolidays, categories, vm::select)
         }
     }
 
     val dayPart: @Composable (Modifier) -> Unit = { m ->
-        Column(m) {
+        Column(
+            m.clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(tc.sheet)
+                .border(1.dp, tc.divider, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+        ) {
             var menu by remember { mutableStateOf(false) }
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally).width(36.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(tc.border))
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
+                    val isToday = selected == LocalDate.now()
+                    val dayName = selected.format(DateTimeFormatter.ofPattern("EEEE d"))
                     Text(
-                        selected.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
-                        style = MaterialTheme.typography.titleSmall,
+                        if (isToday) stringResource(R.string.today) + " · " + dayName else selected.format(DateTimeFormatter.ofPattern("EEEE, d MMMM")).replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.titleMedium, fontSize = 17.sp,
                     )
-                    holiday?.let { Text(holidayName(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                    holiday?.let { Text(holidayName(it), fontSize = 12.sp, color = MaterialTheme.colorScheme.error) }
                 }
+                Text(stringResource(R.string.tasks_count, items.size), fontSize = 13.sp, color = tc.muted)
                 Box {
-                    IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, null) }
+                    IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, null, tint = tc.muted) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem({ Text(stringResource(R.string.copy_day)) }, {
                             menu = false; Share.copy(ctx, "TNote", dayText(selected, items))
@@ -152,35 +182,34 @@ fun CalendarScreen(twoPane: Boolean) {
                     }
                 }
             }
-            HorizontalDivider()
-            DayView(
-                selected, items, categories,
-                onToggle = vm::setDone, onOpen = vm::edit, onAddAt = { vm.newTask(selected, it) },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+            DayList(
+                items, categories, onToggle = vm::setDone, onOpen = vm::edit, onAdd = { vm.newTask(selected) },
+                bottomPadding = if (twoPane) 88.dp else navInset + 72.dp, modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         }
     }
 
     Column(Modifier.fillMaxSize()) {
-    ModeBar(mode) { mode = it }
-    Box(Modifier.weight(1f).fillMaxWidth()) {
-        if (mode == 1) WeekView(
-            selected, data, categories, showHolidays, vm::select, vm::setDone, vm::edit, { vm.newTask(it) }, Modifier.fillMaxSize(),
-        ) else if (mode == 2) AgendaView(data, categories, showHolidays, vm::setDone, vm::edit, Modifier.fillMaxSize())
-        else if (twoPane) Row(Modifier.fillMaxSize()) {
-            monthPart(Modifier.width(420.dp).fillMaxHeight())
-            VerticalDivider()
-            dayPart(Modifier.weight(1f).fillMaxHeight())
-        } else Column(Modifier.fillMaxSize()) {
-            monthPart(Modifier.fillMaxWidth())
-            HorizontalDivider()
-            dayPart(Modifier.weight(1f).fillMaxWidth())
+        header()
+        ModeBar(mode) { mode = it }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (mode == 1) WeekView(
+                selected, data, categories, showHolidays, vm::select, vm::setDone, vm::edit, { vm.newTask(it) },
+                Modifier.fillMaxSize().padding(bottom = if (twoPane) 0.dp else navInset),
+            ) else if (mode == 2) AgendaView(data, categories, showHolidays, vm::setDone, vm::edit, Modifier.fillMaxSize().padding(bottom = if (twoPane) 0.dp else navInset))
+            else if (twoPane) Row(Modifier.fillMaxSize()) {
+                monthPart(Modifier.width(420.dp).fillMaxHeight().padding(horizontal = 8.dp))
+                dayPart(Modifier.weight(1f).fillMaxHeight().padding(top = 8.dp, end = 8.dp))
+            } else Column(Modifier.fillMaxSize()) {
+                monthPart(Modifier.fillMaxWidth())
+                dayPart(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp))
+            }
+            FloatingActionButton(
+                onClick = { vm.newTask(selected) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = (if (twoPane) 0.dp else navInset) + 16.dp),
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = tc.onAccent, shape = RoundedCornerShape(18.dp),
+            ) { Icon(Icons.Filled.Add, stringResource(R.string.new_task)) }
         }
-        FloatingActionButton(
-            onClick = { vm.newTask(selected) }, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-        ) { Icon(Icons.Filled.Add, stringResource(R.string.new_task)) }
-    }
     }
 
     if (monthPicker) {

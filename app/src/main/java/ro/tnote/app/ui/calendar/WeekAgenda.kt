@@ -1,6 +1,11 @@
 package ro.tnote.app.ui.calendar
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,9 +43,27 @@ import java.util.Locale
 
 @Composable
 fun ModeBar(mode: Int, onMode: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val tc = ro.tnote.app.ui.theme.T.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, tc.border, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         listOf(R.string.mode_month, R.string.mode_week, R.string.mode_agenda).forEachIndexed { i, r ->
-            FilterChip(mode == i, { onMode(i) }, label = { Text(stringResource(r)) })
+            val sel = mode == i
+            Box(
+                Modifier.weight(1f).height(34.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .background(if (sel) MaterialTheme.colorScheme.surfaceContainerHigh else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable { onMode(i) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(r), fontSize = 13.sp,
+                    fontWeight = if (sel) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
+                    color = if (sel) MaterialTheme.colorScheme.onSurface else tc.muted,
+                )
+            }
         }
     }
 }

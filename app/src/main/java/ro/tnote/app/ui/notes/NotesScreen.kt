@@ -3,6 +3,11 @@ package ro.tnote.app.ui.notes
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,6 +105,10 @@ fun NotesScreen(twoPane: Boolean) {
         listVm.messages.collect { Toast.makeText(ctx, ctx.getString(it), Toast.LENGTH_SHORT).show() }
     }
 
+    val hideNav = showTrash || showArchive || (!twoPane && openId != null)
+    LaunchedEffect(hideNav) { ro.tnote.app.ui.common.Chrome.hideNav = hideNav }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ro.tnote.app.ui.common.Chrome.hideNav = false } }
+
     if (showTrash) {
         BackHandler { showTrash = false }
         var authed by remember { mutableStateOf(!lockVm.lock.config.lockEnabled) }
@@ -171,72 +180,97 @@ private fun NotesList(
     val notes by vm.notes.collectAsState()
     val query by vm.query.collectAsState()
     val sort by vm.sort.collectAsState()
+    val cats by vm.categories.collectAsState()
+    val filter by vm.categoryFilter.collectAsState()
     var sortMenu by remember { mutableStateOf(false) }
+    val navInset = ro.tnote.app.ui.navigation.LocalNavInset.current
+    val today = remember {
+        java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM"))
+            .replaceFirstChar { it.uppercase() }
+    }
 
     Box(modifier) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = query, onValueChange = { vm.query.value = it },
-                    modifier = Modifier.weight(1f), singleLine = true,
-                    placeholder = { Text(stringResource(R.string.search_notes)) },
-                    leadingIcon = { Icon(Icons.Filled.Search, null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton({ vm.query.value = "" }) { Icon(Icons.Filled.Close, null) } },
-                    shape = MaterialTheme.shapes.extraLarge,
-                )
-                Box {
-                    IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.Sort, stringResource(R.string.sort)) }
-                    DropdownMenu(sortMenu, { sortMenu = false }) {
-                        NoteSort.entries.forEach { s ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(sortLabel(s)), color = if (s == sort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
-                                onClick = { vm.setSort(s); sortMenu = false },
-                            )
-                        }
-                    }
-                }
-                IconButton(onClick = onArchive) { Icon(Icons.Filled.Archive, stringResource(R.string.archive)) }
-                IconButton(onClick = onTrash) { Icon(Icons.Filled.Delete, stringResource(R.string.trash)) }
+            ro.tnote.app.ui.common.ScreenHeader(stringResource(R.string.tab_notes), today) {
+                ro.tnote.app.ui.common.SquareIconButton(Icons.Filled.Archive, stringResource(R.string.archive), onClick = onArchive)
+                ro.tnote.app.ui.common.SquareIconButton(Icons.Filled.Delete, stringResource(R.string.trash), onClick = onTrash)
             }
-            val cats by vm.categories.collectAsState()
-            val filter by vm.categoryFilter.collectAsState()
+            ro.tnote.app.ui.common.SearchField(
+                query, { vm.query.value = it }, stringResource(R.string.search_notes),
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+            val all = notes
             if (cats.isNotEmpty()) androidx.compose.foundation.lazy.LazyRow(
-                contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(bottom = 6.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 6.dp, bottom = 4.dp),
             ) {
-                item { androidx.compose.material3.FilterChip(filter == null, { vm.categoryFilter.value = null }, label = { Text(stringResource(R.string.all)) }) }
+                item { ro.tnote.app.ui.common.Pill(stringResource(R.string.all_count, all?.size ?: 0), filter == null) { vm.categoryFilter.value = null } }
                 items(cats.size) { i ->
                     val c = cats[i]
-                    androidx.compose.material3.FilterChip(
-                        filter == c.id, { vm.categoryFilter.value = if (filter == c.id) null else c.id }, label = { Text(c.name) },
-                        leadingIcon = { Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(c.colorArgb))) },
-                    )
+                    ro.tnote.app.ui.common.Pill(c.name, filter == c.id, androidx.compose.ui.graphics.Color(c.colorArgb)) {
+                        vm.categoryFilter.value = if (filter == c.id) null else c.id
+                    }
                 }
             }
-            val items = notes
             when {
-                items == null -> Box(Modifier.fillMaxSize())
-                items.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                all == null -> Box(Modifier.fillMaxSize())
+                all.isEmpty() -> Box(Modifier.fillMaxSize().padding(bottom = navInset), contentAlignment = Alignment.Center) {
                     Text(stringResource(if (query.isBlank()) R.string.placeholder_notes else R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                else -> LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Adaptive(160.dp),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 88.dp),
-                    verticalItemSpacing = 10.dp,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(items, key = { it.id }) { n ->
-                        NoteCard(n, selected = n.id == selectedId, manual = sort == NoteSort.MANUAL, vm = vm, onOpen = { onOpen(n.id) })
+                else -> {
+                    val pinned = all.filter { it.pinned }
+                    val rest = all.filter { !it.pinned }
+                    LazyVerticalStaggeredGrid(
+                        columns = StaggeredGridCells.Adaptive(160.dp),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = navInset + 80.dp),
+                        verticalItemSpacing = 10.dp,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        if (pinned.isNotEmpty()) {
+                            item(key = "h_pin", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
+                                ro.tnote.app.ui.common.SectionLabel(stringResource(R.string.pinned_section))
+                            }
+                            items(pinned, key = { it.id }) { n ->
+                                NoteCard(n, n.id == selectedId, sort == NoteSort.MANUAL, vm, onOpen = { onOpen(n.id) })
+                            }
+                        }
+                        item(key = "h_rest", span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
+                            ro.tnote.app.ui.common.SectionLabel(
+                                stringResource(R.string.recent_section), Modifier.padding(top = if (pinned.isEmpty()) 0.dp else 6.dp),
+                            ) {
+                                Box {
+                                    Text(
+                                        stringResource(sortLabel(sort)) + " ▾", color = MaterialTheme.colorScheme.primary, fontSize = 13.sp,
+                                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { sortMenu = true }.padding(6.dp),
+                                    )
+                                    DropdownMenu(sortMenu, { sortMenu = false }) {
+                                        NoteSort.entries.forEach { s ->
+                                            DropdownMenuItem(
+                                                text = { Text(stringResource(sortLabel(s)), color = if (s == sort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) },
+                                                onClick = { vm.setSort(s); sortMenu = false },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        items(rest, key = { it.id }) { n ->
+                            NoteCard(n, n.id == selectedId, sort == NoteSort.MANUAL, vm, onOpen = { onOpen(n.id) })
+                        }
                     }
                 }
             }
         }
-        FloatingActionButton(
+        androidx.compose.material3.ExtendedFloatingActionButton(
             onClick = onNew,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = navInset + 8.dp),
             containerColor = MaterialTheme.colorScheme.primary,
-        ) { Icon(Icons.Filled.Add, stringResource(R.string.new_note)) }
+            contentColor = ro.tnote.app.ui.theme.T.colors.onAccent,
+            shape = RoundedCornerShape(18.dp),
+            icon = { Icon(Icons.Filled.Add, null) },
+            text = { Text(stringResource(R.string.new_note), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) },
+        )
     }
 }
 
@@ -251,36 +285,48 @@ private fun sortLabel(s: NoteSort) = when (s) {
 @Composable
 private fun NoteCard(n: NoteListItem, selected: Boolean, manual: Boolean, vm: NotesViewModel, onOpen: () -> Unit) {
     val cats by vm.categories.collectAsState()
-    val catColor = cats.firstOrNull { it.id == n.categoryId }?.colorArgb
+    val cat = cats.firstOrNull { it.id == n.categoryId }
     var menu by remember { mutableStateOf(false) }
-    val reminderColor = n.reminderAt?.let { if (it < System.currentTimeMillis()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary }
+    val tc = ro.tnote.app.ui.theme.T.colors
+    val shape = RoundedCornerShape(20.dp)
     Box {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-            ),
-            modifier = Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = { menu = true }),
+        Column(
+            Modifier.fillMaxWidth().clip(shape)
+                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else tc.border, shape)
+                .combinedClickable(onClick = onOpen, onLongClick = { menu = true })
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Column(Modifier.padding(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (n.title.isNotBlank()) {
-                        Text(n.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    } else Box(Modifier.weight(1f))
-                    if (catColor != null) Box(Modifier.padding(start = 4.dp).size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(catColor)))
-                    if (reminderColor != null) Icon(Icons.Filled.NotificationsActive, null, tint = reminderColor, modifier = Modifier.padding(start = 4.dp))
-                    if (n.locked) Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).size(18.dp))
-                    if (n.pinned) Icon(Icons.Filled.PushPin, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
-                }
-                if (n.preview.isNotBlank()) {
-                    Text(
-                        n.preview, style = MaterialTheme.typography.bodyMedium, maxLines = 8, overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = if (n.title.isNotBlank()) 6.dp else 0.dp),
-                    )
-                } else if (n.title.isBlank()) {
-                    Text(stringResource(R.string.empty_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            if (cat != null || n.pinned || n.locked) Row(verticalAlignment = Alignment.CenterVertically) {
+                if (cat != null) ro.tnote.app.ui.common.Tag(cat.name, androidx.compose.ui.graphics.Color(cat.colorArgb))
+                Box(Modifier.weight(1f))
+                if (n.locked) Icon(Icons.Filled.Lock, null, Modifier.size(15.dp), tint = tc.muted)
+                if (n.pinned) Icon(Icons.Filled.PushPin, null, Modifier.padding(start = 4.dp).size(15.dp), tint = MaterialTheme.colorScheme.primary)
             }
+            if (n.title.isNotBlank()) Text(n.title, style = MaterialTheme.typography.titleMedium, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            when {
+                n.locked -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxWidth(0.8f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(tc.divider))
+                    Box(Modifier.fillMaxWidth(0.55f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(tc.divider))
+                }
+                n.preview.isNotBlank() -> Text(
+                    n.preview, fontSize = 13.sp, lineHeight = 19.sp, maxLines = 8, overflow = TextOverflow.Ellipsis, color = tc.muted,
+                )
+                n.title.isBlank() -> Text(stringResource(R.string.empty_note), color = tc.muted, fontSize = 13.sp)
+            }
+            n.reminderAt?.let { at ->
+                val expired = at < System.currentTimeMillis()
+                ro.tnote.app.ui.common.Tag(
+                    ro.tnote.app.ui.common.reminderLabel(at), if (expired) tc.danger else tc.reminder,
+                    icon = Icons.Filled.NotificationsActive,
+                )
+            }
+            Text(
+                if (System.currentTimeMillis() - n.updatedAt < 60_000) stringResource(R.string.just_now)
+                else android.text.format.DateUtils.getRelativeTimeSpanString(n.updatedAt, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString(),
+                fontSize = 11.sp, color = tc.faint,
+            )
         }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(

@@ -41,10 +41,11 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - Blocare: `AppLock` (singleton) e sursa de adevăr; overlay `LockScreen` peste `TNoteRoot` în MainActivity. Coșul folosește același `LockScreen` ca poartă.
 - Backup: orice schimbare de schemă/entități => actualizează `BackupCodec` (+ `FORMAT_VERSION` dacă nu e compatibil) și `BackupCodecTest`. Fișierul e necriptat.
 - Widgeturi: datele se încarcă în `provideGlance` (snapshot); actualizarea vine din `WidgetUpdater`. Acțiunile (bifare, ochi, lună) sunt `ActionCallback` în WidgetCommon.kt.
+- UI: folosește componentele din `ui/common/Components.kt` și `T.colors`; un ecran de detaliu/editor setează `Chrome.hideNav`; listele lasă jos `LocalNavInset.current`; antetele folosesc `statusBarsPadding()`.
 - Fără servicii permanente: se programează doar următoarea apariție (AlarmManager), reprogramare la BOOT/TIME_SET.
 - FTS: NU folosi `@Insert(REPLACE)` pe `note` (ocolește trigger-ele). Folosește insert/update.
 - Schimbi schema Room -> bump `version` + Migration + test. Nu folosi `fallbackToDestructiveMigration`.
 - Backup automat în folder SAF ales de utilizator, FĂRĂ criptare (decizie utilizator). Format `.tnote` = ZIP(data.json + attachments/).
 
 ## Starea curentă
-Etapele 1-8 + pachetul „extra” gata (v1.1.0 release semnat, vezi `docs/RELEASE.md`). Rămas doar drag&drop. Anterior: 8 Release semnat + optimizare (R8) + pachet „extra” (arhivă, șabloane, share către TNote, scurtături, vedere săptămână/agendă, import .ics).
+Etapele 1-8 + extra + redesign gata (v1.2.0 release semnat, vezi `docs/RELEASE.md`). Rămas doar drag&drop. Anterior: 8 Release semnat + optimizare (R8) + pachet „extra” (arhivă, șabloane, share către TNote, scurtături, vedere săptămână/agendă, import .ics).

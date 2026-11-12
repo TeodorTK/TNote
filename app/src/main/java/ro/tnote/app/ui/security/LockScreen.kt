@@ -1,5 +1,11 @@
 package ro.tnote.app.ui.security
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.Color
+
+
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.SystemClock
@@ -113,16 +119,23 @@ fun LockScreen(onUnlocked: () -> Unit, onCancel: (() -> Unit)? = null, vm: LockV
         }
     }
 
+    val tc = ro.tnote.app.ui.theme.T.colors
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text(title, fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
-            Row(Modifier.padding(vertical = 28.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 32.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier.size(72.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(1.dp, tc.border, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),
+                contentAlignment = Alignment.Center,
+            ) { Text("T", style = MaterialTheme.typography.headlineLarge, fontSize = 36.sp, color = MaterialTheme.colorScheme.primary) }
+            Text(stringResource(R.string.welcome_back), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 18.dp))
+            Text(stringResource(R.string.unlock_hint), fontSize = 14.sp, color = tc.muted, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.padding(top = 28.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(cfg.pinLength) { i ->
-                    Box(
-                        Modifier.size(14.dp).clip(CircleShape).background(
-                            if (i < pin.length) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        ),
-                    )
+                    if (i < pin.length) Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                    else Box(Modifier.size(14.dp).clip(CircleShape).border(2.dp, Color(0xFF4A5160), CircleShape))
                 }
             }
             Text(
@@ -131,24 +144,24 @@ fun LockScreen(onUnlocked: () -> Unit, onCancel: (() -> Unit)? = null, vm: LockV
                     error -> stringResource(R.string.pin_wrong)
                     else -> " "
                 },
-                color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 12.dp),
+                color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(bottom = 16.dp),
             )
             listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9")).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                     row.forEach { Key(it) { press(it) } }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                    if (useBio) IconButton({ showBiometric(ctx, title, usePin, onUnlocked) }, Modifier.size(72.dp)) {
-                        Icon(Icons.Filled.Fingerprint, stringResource(R.string.biometric), Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
+                    if (useBio) Box(
+                        Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                            .clickable { showBiometric(ctx, title, usePin, onUnlocked) },
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Filled.Fingerprint, stringResource(R.string.biometric), Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary) }
                 }
                 Key("0") { press("0") }
-                Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-                    IconButton({ pin = pin.dropLast(1) }, Modifier.size(72.dp)) {
-                        Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.delete))
-                    }
+                Box(Modifier.size(76.dp).clip(CircleShape).clickable { pin = pin.dropLast(1) }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.Backspace, stringResource(R.string.delete), tint = Color(0xFFC9CFD9))
                 }
             }
             if (onCancel != null) TextButton(onCancel, Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.cancel)) }
@@ -159,7 +172,7 @@ fun LockScreen(onUnlocked: () -> Unit, onCancel: (() -> Unit)? = null, vm: LockV
 @Composable
 private fun Key(label: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(72.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick),
+        Modifier.size(76.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, fontSize = 26.sp, color = MaterialTheme.colorScheme.onSurface) }
+    ) { Text(label, fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface) }
 }

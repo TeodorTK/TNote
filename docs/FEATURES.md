@@ -126,3 +126,13 @@ APK semnat (v2 scheme), R8 + shrink resources, ~3,1 MB, lint curat (0 erori). De
 
 ## Încă nefăcut
 Drag & drop pentru ordinea manuală a notițelor/itemilor (există „Mută sus/jos” din meniu). Vedere săptămână cu coloane pe tabletă (acum lista de zile).
+
+## Design (v1.2.0)
+Mockup aprobat: https://claude.ai/artifact/CuqpYpeYmfJfnBPLto2Cxt (7 ecrane).
+| Element | Unde |
+|---|---|
+| Tokeni: culori (`T.colors`: border, muted, faint, onAccent, reminder, sheet), font titluri `Display` (Space Grotesk, res/font), forme rotunjite | ui/theme/Theme.kt |
+| Componente comune: ScreenHeader, SquareIconButton, TCard, SectionLabel, Pill, Tag, RoundCheck, SearchField, ProgressRing, reminderLabel, `Chrome.hideNav` | ui/common/Components.kt |
+| Bară de navigare plutitoare + `LocalNavInset` (spațiu jos pentru liste/FAB) | ui/navigation/TNoteRoot.kt |
+| Calendar: panou al zilei = listă (oră + card colorat), nu axă 00–23 | ui/calendar/DayView.kt (DayList, TaskChip) |
+| Setări pe sub-pagini (security, language, alarms, categories, backup, reliable) | ui/settings/SettingsScreen.kt (`page`) |
