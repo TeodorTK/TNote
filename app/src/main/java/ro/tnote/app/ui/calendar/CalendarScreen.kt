@@ -85,6 +85,7 @@ fun CalendarScreen(twoPane: Boolean) {
     val link by DeepLink.target.collectAsState()
     LaunchedEffect(link) {
         link?.takeIf { it.type == DeepLink.TYPE_CAL }?.let { vm.jumpToTask(it.id); DeepLink.consume() }
+        link?.takeIf { it.type == DeepLink.TYPE_DAY }?.let { vm.select(LocalDate.ofEpochDay(it.id)); DeepLink.consume() }
     }
 
     val task = editing

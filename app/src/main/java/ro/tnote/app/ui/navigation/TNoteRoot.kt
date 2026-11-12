@@ -49,7 +49,7 @@ fun TNoteRoot(widthClass: WindowWidthSizeClass) {
         when (link?.type) {
             ro.tnote.app.alarm.DeepLink.TYPE_NOTE -> tab = Tab.NOTES
             ro.tnote.app.alarm.DeepLink.TYPE_TODO -> tab = Tab.TODO
-            ro.tnote.app.alarm.DeepLink.TYPE_CAL -> tab = Tab.CALENDAR
+            ro.tnote.app.alarm.DeepLink.TYPE_CAL, ro.tnote.app.alarm.DeepLink.TYPE_DAY -> tab = Tab.CALENDAR
         }
     }
 

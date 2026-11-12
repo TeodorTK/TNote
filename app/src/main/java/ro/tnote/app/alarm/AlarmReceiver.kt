@@ -63,7 +63,11 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try { scheduler.rescheduleAll() } finally { pending.finish() }
+            try {
+                scheduler.rescheduleAll()
+                ro.tnote.app.widget.WidgetUpdater.updateNow(ctx)
+                if (ro.tnote.app.widget.WidgetUpdater.hasToday(ctx)) ro.tnote.app.widget.WidgetUpdater.scheduleMidnight(ctx)
+            } finally { pending.finish() }
         }
     }
 }

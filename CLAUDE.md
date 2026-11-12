@@ -29,7 +29,7 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - `data/TodoRepository.kt`, `ui/todo/` (TodoScreen, TodoViewModel, AlarmDialog), `ui/common/Dialogs.kt` (ReminderDialog)
 - `security/AppLock.kt` · `domain/security/PinHasher.kt` · `ui/security/LockScreen.kt` · `ui/settings/` (SettingsScreen, SettingsViewModel) · `alarm/OemSettings.kt` · `data/CategoryRepository.kt`
 - `data/backup/` BackupData, BackupCodec, BackupService, PdfExporter, RestoreEvents · `backup/` BackupScheduler, BackupWorker · `ui/backup/` (BackupViewModel, BackupUi)
-- viitor: `widget/`, `backup/`, `security/`
+- `widget/` NoteWidget, TodoWidget, TodayWidget, MonthWidget, WidgetCommon (WTheme, acțiuni, WidgetUpdater), WidgetConfig · `res/xml/widget_*_info.xml`, `backup/`, `security/`
 
 ## Convenții
 - MVVM: Composable -> @HiltViewModel -> Repository/DAO (Flow). Fără logică în Composable.
@@ -39,10 +39,11 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - Calendar: bifat/sărit se ține în `task_occurrence` (nu în `task.done`). Orice modificare de task/ocurență => `AlarmScheduler.scheduleCalendarTask(id)`.
 - Blocare: `AppLock` (singleton) e sursa de adevăr; overlay `LockScreen` peste `TNoteRoot` în MainActivity. Coșul folosește același `LockScreen` ca poartă.
 - Backup: orice schimbare de schemă/entități => actualizează `BackupCodec` (+ `FORMAT_VERSION` dacă nu e compatibil) și `BackupCodecTest`. Fișierul e necriptat.
+- Widgeturi: datele se încarcă în `provideGlance` (snapshot); actualizarea vine din `WidgetUpdater`. Acțiunile (bifare, ochi, lună) sunt `ActionCallback` în WidgetCommon.kt.
 - Fără servicii permanente: se programează doar următoarea apariție (AlarmManager), reprogramare la BOOT/TIME_SET.
 - FTS: NU folosi `@Insert(REPLACE)` pe `note` (ocolește trigger-ele). Folosește insert/update.
 - Schimbi schema Room -> bump `version` + Migration + test. Nu folosi `fallbackToDestructiveMigration`.
 - Backup automat în folder SAF ales de utilizator, FĂRĂ criptare (decizie utilizator). Format `.tnote` = ZIP(data.json + attachments/).
 
 ## Starea curentă
-Etapele 1-6 gata (schelet, Note, Todo+alarme, Calendar, Setări, Backup). Urmează: 7 Widgeturi, 8 Release.
+Etapele 1-7 gata (…Backup, Widgeturi). Urmează: 8 Release semnat + optimizare (R8) + pachet „extra” (arhivă, șabloane, share către TNote, scurtături, vedere săptămână/agendă, import .ics).

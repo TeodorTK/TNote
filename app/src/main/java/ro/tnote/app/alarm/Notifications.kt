@@ -33,8 +33,8 @@ object Notifications {
         )
     }
 
-    fun openAppIntent(ctx: Context, type: String?, id: Long): PendingIntent {
-        val i = Intent(ctx, MainActivity::class.java).apply {
+    fun deepLinkIntent(ctx: Context, type: String?, id: Long): Intent =
+        Intent(ctx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             if (type != null) {
                 putExtra(DeepLink.EXTRA_TYPE, type)
@@ -42,8 +42,9 @@ object Notifications {
             }
             data = Uri.parse("tnote://open/${type ?: "app"}/$id")
         }
-        return PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-    }
+
+    fun openAppIntent(ctx: Context, type: String?, id: Long): PendingIntent =
+        PendingIntent.getActivity(ctx, 0, deepLinkIntent(ctx, type, id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** Notificare GENERICA: nu contine titlul notitei/listei. */
     fun showReminder(ctx: Context, type: String, id: Long) {

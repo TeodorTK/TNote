@@ -12,6 +12,8 @@ object DeepLink {
     const val TYPE_NOTE = "note"
     const val TYPE_TODO = "todo"
     const val TYPE_CAL = "cal"
+    /** id = epochDay: deschide calendarul pe acea zi. */
+    const val TYPE_DAY = "day"
 
     val target = MutableStateFlow<Target?>(null)
 

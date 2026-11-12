@@ -95,13 +95,16 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 | Notiță: partajare .tnote (import în alt TNote) și PDF | ✅ | EditorViewModel.exportTnote/exportPdf, data/backup/PdfExporter.kt |
 | Deschidere directă a fișierelor .tnote din alte aplicații (intent-filter) | ⬜ | |
 
-## Widgeturi (Glance, redimensionabile, fără update periodic)
-| Widget | Status |
-|---|---|
-| Notiță (alege notița, scroll, 👁 ascunde, tap deschide) | ⬜ |
-| Todo (alege lista, scroll, bifează direct, 👁) | ⬜ |
-| Azi din calendar (scroll, 👁, tap -> ziua) | ⬜ |
-| Calendar lunar (nr. taskuri/zi, ◀ ▶, tap zi) | ⬜ |
+## Widgeturi (etapa 7, Jetpack Glance)
+Toate: redimensionabile pe orizontală și verticală (fără limită maximă; minimul e dat de `minResize*` din `res/xml/widget_*_info.xml`, aprox. 2x2 celule, calendarul 3x3, iar lansatorul limitează maximul după ecran), temă și accent luate din aplicație, fără actualizări periodice. Se reîmprospătează doar când se schimbă datele (`WidgetUpdater` + InvalidationTracker, debounce 0,8 s) și la miezul nopții (o alarmă inexactă/zi, doar dacă există widgeturile Azi/Lună). Ochiul 👁 din antet ascunde conținutul (inclusiv titlul) și rămâne salvat per widget; nu cere amprenta.
+| Widget | Funcții | Unde |
+|---|---|---|
+| Notiță | alegi notița la adăugare (reconfigurabil), conținut derulabil (titluri, liste, bife, tabele evaluate), ochi, tap -> notița în aplicație | widget/NoteWidget.kt, WidgetConfig.kt |
+| Todo | alegi lista, derulabil, bifezi/debifezi direct, sub-taskuri, ochi, tap pe titlu -> lista | widget/TodoWidget.kt |
+| Azi | taskurile zilei curente, derulabil, bifare directă, culoare categorie, ochi, tap -> ziua în calendar | widget/TodayWidget.kt |
+| Calendar lunar | grila lunii cu nr. de taskuri nebifate/zi (sau ✓), ◀ ▶ pentru luni, tap pe titlu = luna curentă, tap pe zi -> ziua în aplicație, dimensiuni text adaptate la mărime, sărbători RO | widget/MonthWidget.kt |
+Infrastructură: `widget/WidgetCommon.kt` (WTheme, WKeys, acțiuni, WidgetUpdater, MidnightReceiver, EntryPoint Hilt), `DeepLink.TYPE_DAY` (id = epochDay).
+Verificarea pe dispozitiv a layoutului pe diferite dimensiuni e încă de făcut.
 
 ## Etape
-1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 ✅ Settings · 6 ✅ Backup/export · 7 Widgeturi · 8 Optimizare+release semnat
+1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 ✅ Settings · 6 ✅ Backup/export · 7 ✅ Widgeturi · 8 Optimizare+release semnat

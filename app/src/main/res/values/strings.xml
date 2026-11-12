@@ -233,4 +233,19 @@
     <string name="start_fresh">Start fresh</string>
     <string name="share_pdf">Share as PDF</string>
     <string name="share_tnote">Share as .tnote (for TNote)</string>
+    <string name="widget_note_name">TNote – Note</string>
+    <string name="widget_todo_name">TNote – To-do list</string>
+    <string name="widget_today_name">TNote – Today</string>
+    <string name="widget_month_name">TNote – Calendar</string>
+    <string name="widget_note_desc">Shows a note. Scrollable and resizable; tap the eye to hide the content.</string>
+    <string name="widget_todo_desc">Shows a to-do list. Tick tasks directly; tap the eye to hide the content.</string>
+    <string name="widget_today_desc">Today\'s calendar tasks. Scrollable; tap the eye to hide.</string>
+    <string name="widget_month_desc">Month calendar with the number of tasks on each day.</string>
+    <string name="widget_pick_note">Tap to choose a note</string>
+    <string name="widget_pick_list">Tap to choose a list</string>
+    <string name="widget_note_missing">Note not available. Tap to choose another.</string>
+    <string name="widget_list_missing">List not available. Tap to choose another.</string>
+    <string name="widget_list_empty">No tasks</string>
+    <string name="widget_no_tasks_today">No tasks today</string>
+    <string name="widget_nothing_to_pick">Nothing to choose yet. Create one in TNote first.</string>
 </resources>

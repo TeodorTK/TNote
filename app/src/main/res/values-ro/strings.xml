@@ -233,4 +233,19 @@
     <string name="start_fresh">Începe de la zero</string>
     <string name="share_pdf">Partajează ca PDF</string>
     <string name="share_tnote">Partajează ca .tnote (pentru TNote)</string>
+    <string name="widget_note_name">TNote – Notiță</string>
+    <string name="widget_todo_name">TNote – Listă todo</string>
+    <string name="widget_today_name">TNote – Azi</string>
+    <string name="widget_month_name">TNote – Calendar</string>
+    <string name="widget_note_desc">Arată o notiță. Derulabil și redimensionabil; atinge ochiul ca să ascunzi conținutul.</string>
+    <string name="widget_todo_desc">Arată o listă de sarcini. Bifezi direct; atinge ochiul ca să ascunzi conținutul.</string>
+    <string name="widget_today_desc">Taskurile de azi din calendar. Derulabil; atinge ochiul ca să ascunzi.</string>
+    <string name="widget_month_desc">Calendarul lunii cu numărul de taskuri din fiecare zi.</string>
+    <string name="widget_pick_note">Atinge pentru a alege o notiță</string>
+    <string name="widget_pick_list">Atinge pentru a alege o listă</string>
+    <string name="widget_note_missing">Notița nu mai există. Atinge pentru a alege alta.</string>
+    <string name="widget_list_missing">Lista nu mai există. Atinge pentru a alege alta.</string>
+    <string name="widget_list_empty">Nicio sarcină</string>
+    <string name="widget_no_tasks_today">Niciun task azi</string>
+    <string name="widget_nothing_to_pick">Nu ai ce alege încă. Creează mai întâi ceva în TNote.</string>
 </resources>

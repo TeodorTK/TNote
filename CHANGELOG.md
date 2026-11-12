@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0 (în lucru)
+- Etapa 7: widgeturi Glance (Notiță, Todo cu bifare directă, Azi, Calendar lunar), redimensionabile, cu ascundere conținut, deep link spre aplicație.
 - Etapa 6: format .tnote, backup automat în folder (WorkManager, 7 versiuni), restaurare/import (înlocuire sau îmbinare), prompt la prima pornire, export tot/PC/PDF/.tnote per notiță.
 - Etapa 5: Setări complete (teme/accente, limbă, PIN + amprentă, blocare 5 min, coș protejat, ascundere în recents, sonerie/vibrație implicite, categorii cu filtru pe notițe, ecran alarme sigure pe producători).
 - Etapa 4: calendar (lună cu swipe, zi cu axă de ore, taskuri toată ziua/cu durată, recurență zilnic/săptămânal/lunar/anual/N zile, notificare la oră aleasă, alarmă cu offset, bifare, categorii rapide, sărbători RO, export .ics).
