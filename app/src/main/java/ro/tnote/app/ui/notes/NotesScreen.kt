@@ -69,6 +69,12 @@ fun NotesScreen(twoPane: Boolean) {
     val editorState by editorVm.state.collectAsState()
 
     LaunchedEffect(openId) { openId?.let { editorVm.open(it) } }
+    val link by ro.tnote.app.alarm.DeepLink.target.collectAsState()
+    LaunchedEffect(link) {
+        link?.takeIf { it.type == ro.tnote.app.alarm.DeepLink.TYPE_NOTE }?.let {
+            showTrash = false; openId = it.id; ro.tnote.app.alarm.DeepLink.consume()
+        }
+    }
     LaunchedEffect(Unit) {
         listVm.messages.collect { Toast.makeText(ctx, ctx.getString(it), Toast.LENGTH_SHORT).show() }
     }

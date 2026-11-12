@@ -19,6 +19,7 @@ enum class PinResult { PINNED, UNPINNED, LIMIT }
 class NotesRepository @Inject constructor(
     private val dao: NoteDao,
     private val attachments: AttachmentStore,
+    private val scheduler: ro.tnote.app.alarm.AlarmScheduler,
 ) {
     /** Scope propriu: salvarile nu se pierd cand ViewModel-ul e distrus. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -47,15 +48,24 @@ class NotesRepository @Inject constructor(
     /** Insereaza (id==0) sau actualizeaza. Intoarce id-ul. */
     suspend fun save(base: NoteEntity?, title: String, blocks: List<Block>): Long {
         val now = System.currentTimeMillis()
-        val e = (base ?: NoteEntity(createdAt = now, updatedAt = now)).copy(
-            title = title,
-            blocksJson = BlockCodec.encode(blocks),
-            plainText = NoteText.searchText(title, blocks),
-            preview = NoteText.preview(blocks),
-            updatedAt = now,
-        )
-        return if (e.id == 0L) dao.insert(e.copy(manualOrder = dao.minManualOrder() - 1))
-        else { dao.update(e); e.id }
+        val json = BlockCodec.encode(blocks)
+        val plain = NoteText.searchText(title, blocks)
+        val preview = NoteText.preview(blocks)
+        if (base == null || base.id == 0L) {
+            val e = NoteEntity(
+                title = title, blocksJson = json, plainText = plain, preview = preview,
+                createdAt = now, updatedAt = now, manualOrder = dao.minManualOrder() - 1,
+            )
+            return dao.insert(e)
+        }
+        dao.updateContent(base.id, title, json, plain, preview, now)
+        return base.id
+    }
+
+    suspend fun setReminder(id: Long, at: Long?) {
+        dao.setReminder(id, at)
+        if (at == null) scheduler.cancelReminder(ro.tnote.app.alarm.AlarmScheduler.Kind.NOTE, id)
+        else scheduler.scheduleReminder(ro.tnote.app.alarm.AlarmScheduler.Kind.NOTE, id, at)
     }
 
     suspend fun togglePin(id: Long, currentlyPinned: Boolean): PinResult {
@@ -68,7 +78,10 @@ class NotesRepository @Inject constructor(
     suspend fun applyManualOrder(idsInOrder: List<Long>) =
         idsInOrder.forEachIndexed { i, id -> dao.setManualOrder(id, i) }
 
-    suspend fun trash(id: Long) = dao.moveToTrash(id, System.currentTimeMillis())
+    suspend fun trash(id: Long) {
+        dao.moveToTrash(id, System.currentTimeMillis())
+        scheduler.cancelReminder(ro.tnote.app.alarm.AlarmScheduler.Kind.NOTE, id)
+    }
     suspend fun restore(id: Long) = dao.restore(id)
 
     suspend fun deleteForever(id: Long) {

@@ -35,6 +35,7 @@ data class EditorState(
     val title: String = "",
     val blocks: List<Block> = listOf(Block()),
     val pinned: Boolean = false,
+    val reminderAt: Long? = null,
     val focus: FocusReq? = null,
     /** Se incrementeaza cand textul unui bloc se schimba din afara campului (split, merge, undo). */
     val syncTick: Int = 0,
@@ -81,7 +82,7 @@ class EditorViewModel @Inject constructor(
                 val e = withContext(kotlinx.coroutines.Dispatchers.IO) { repo.load(id) }
                 base = e
                 val blocks = e?.let { BlockCodec.decode(it.blocksJson) }.orEmpty().ifEmpty { listOf(Block()) }
-                _state.value = EditorState(ready = true, noteId = id, title = e?.title.orEmpty(), blocks = blocks, pinned = e?.pinned == true)
+                _state.value = EditorState(ready = true, noteId = id, title = e?.title.orEmpty(), blocks = blocks, pinned = e?.pinned == true, reminderAt = e?.reminderAt)
             }
             dirty = false
         }
@@ -361,6 +362,19 @@ class EditorViewModel @Inject constructor(
             val res = withContext(kotlinx.coroutines.Dispatchers.IO) { repo.togglePin(id, _state.value.pinned) }
             if (res != PinResult.LIMIT) _state.update { it.copy(pinned = res == PinResult.PINNED) }
             onResult(res)
+        }
+    }
+
+    /** Seteaza/sterge mementoul. Notita trebuie sa aiba continut (altfel nu e salvata). */
+    fun setReminder(at: Long?, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            dirty = true
+            flushNow()
+            val id = _state.value.noteId
+            if (id == 0L) { onResult(false); return@launch }
+            withContext(kotlinx.coroutines.Dispatchers.IO) { repo.setReminder(id, at) }
+            _state.update { it.copy(reminderAt = at) }
+            onResult(true)
         }
     }
 

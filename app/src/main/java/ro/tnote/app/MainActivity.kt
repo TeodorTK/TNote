@@ -16,10 +16,17 @@ import ro.tnote.app.ui.theme.TNoteTheme
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ro.tnote.app.alarm.DeepLink.fromIntent(intent)
+    }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ro.tnote.app.alarm.DeepLink.fromIntent(intent)
         setContent {
             val vm: AppViewModel = hiltViewModel()
             val s by vm.settings.collectAsState()

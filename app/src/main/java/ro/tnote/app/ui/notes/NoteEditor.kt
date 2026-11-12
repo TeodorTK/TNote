@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TableChart
@@ -158,9 +159,29 @@ fun NoteEditor(vm: EditorViewModel, attachmentDir: File, showBack: Boolean, onBa
 private fun EditorTopBar(vm: EditorViewModel, s: EditorState, showBack: Boolean, closeAndSave: () -> Unit, onDone: () -> Unit) {
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
+    var reminderDialog by remember { mutableStateOf(false) }
+    val ensureNotif = ro.tnote.app.ui.common.rememberNotificationPermission()
+    if (reminderDialog) {
+        val done = { ok: Boolean ->
+            if (!ok) Toast.makeText(ctx, ctx.getString(R.string.write_first), Toast.LENGTH_SHORT).show()
+        }
+        ro.tnote.app.ui.common.ReminderDialog(
+            initial = s.reminderAt,
+            onSave = { at -> reminderDialog = false; vm.setReminder(at, done) },
+            onRemove = if (s.reminderAt != null) ({ reminderDialog = false; vm.setReminder(null, done) }) else null,
+            onDismiss = { reminderDialog = false },
+        )
+    }
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showBack) IconButton(onClick = closeAndSave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
         Box(Modifier.weight(1f))
+        IconButton(onClick = { ensureNotif(); reminderDialog = true }) {
+            Icon(
+                Icons.Filled.NotificationsActive, stringResource(R.string.reminder),
+                tint = s.reminderAt?.let { if (it < System.currentTimeMillis()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary }
+                    ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         IconButton(onClick = vm::undo, enabled = s.canUndo) { Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.undo)) }
         IconButton(onClick = vm::redo, enabled = s.canRedo) { Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.redo)) }
         Box {

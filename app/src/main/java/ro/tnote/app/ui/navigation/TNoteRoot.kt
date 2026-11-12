@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,6 +44,13 @@ enum class Tab(@StringRes val label: Int, val icon: ImageVector) {
 fun TNoteRoot(widthClass: WindowWidthSizeClass) {
     var tab by rememberSaveable { mutableStateOf(Tab.NOTES) }
     val useRail = widthClass != WindowWidthSizeClass.Compact
+    val link by ro.tnote.app.alarm.DeepLink.target.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(link) {
+        when (link?.type) {
+            ro.tnote.app.alarm.DeepLink.TYPE_NOTE -> tab = Tab.NOTES
+            ro.tnote.app.alarm.DeepLink.TYPE_TODO -> tab = Tab.TODO
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -67,7 +75,7 @@ fun TNoteRoot(widthClass: WindowWidthSizeClass) {
             }
             when (tab) {
                 Tab.NOTES -> NotesScreen(twoPane = useRail)
-                Tab.TODO -> TodoScreen()
+                Tab.TODO -> TodoScreen(twoPane = useRail)
                 Tab.CALENDAR -> CalendarScreen()
                 Tab.SETTINGS -> SettingsScreen()
             }

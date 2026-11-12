@@ -24,16 +24,19 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - `data/NotesRepository.kt`, `data/AttachmentStore.kt`
 - `ui/notes/` NotesScreen (listă+2 panouri), NoteEditor, EditorViewModel (undo/autosave), TableBlock, TrashScreen
 - `ui/{todo,calendar,settings}/` (todo/calendar = placeholder)
-- viitor: `alarm/`, `widget/`, `backup/`, `security/`
+- `alarm/` AlarmScheduler, AlarmReceiver(+BootReceiver), AlarmService, AlarmActivity, Notifications, DeepLink · `domain/alarm/AlarmTime.kt`
+- `data/TodoRepository.kt`, `ui/todo/` (TodoScreen, TodoViewModel, AlarmDialog), `ui/common/Dialogs.kt` (ReminderDialog)
+- viitor: `widget/`, `backup/`, `security/`
 
 ## Convenții
 - MVVM: Composable -> @HiltViewModel -> Repository/DAO (Flow). Fără logică în Composable.
 - Stringuri doar în `res/values` + `res/values-ro`. Nu hardcoda texte.
 - Notificările sunt GENERICE (nu arată titluri). Tap -> deep link la element.
+- `NoteDao.updateContent` actualizează doar conținutul (nu pinned/reminderAt): nu folosi `update(entity)` pe notițe din editor.
 - Fără servicii permanente: se programează doar următoarea apariție (AlarmManager), reprogramare la BOOT/TIME_SET.
 - FTS: NU folosi `@Insert(REPLACE)` pe `note` (ocolește trigger-ele). Folosește insert/update.
 - Schimbi schema Room -> bump `version` + Migration + test. Nu folosi `fallbackToDestructiveMigration`.
 - Backup automat în folder SAF ales de utilizator, FĂRĂ criptare (decizie utilizator). Format `.tnote` = ZIP(data.json + attachments/).
 
 ## Starea curentă
-Etapele 1-2 gata (schelet; Note complet exceptând memento/categorii). Urmează: 3 Todo+alarme+mementouri, 4 Calendar, 5 Settings, 6 Backup/export, 7 Widgeturi, 8 Release.
+Etapele 1-3 gata (schelet, Note, Todo+alarme+mementouri). Urmează: 4 Calendar, 5 Settings, 6 Backup/export, 7 Widgeturi, 8 Release.

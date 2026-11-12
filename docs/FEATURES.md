@@ -30,21 +30,31 @@ MVVM + Clean (ui/domain/data), 1 Activity, Compose M3, Room+FTS4, DataStore, Hil
 | Căutare titlu+conținut, prefix, fără diacritice | ✅ | NotesRepository.observe, NoteText.searchText |
 | Export notiță: copiază text/Markdown, partajează text, fișier .md | ✅ | domain/blocks/NoteText.kt, ui/common/Share.kt |
 | Tabletă: listă + editor pe 2 panouri | ✅ | NotesScreen(twoPane) |
-| Memento (notificare generică, icon, expirat altă culoare, deep link) | ⬜ etapa 3 (infrastructura de alarme). Iconița din card există deja (reminderAt) | alarm/ |
+| Memento (notificare generică, icon, expirat altă culoare, deep link) | ✅ | EditorViewModel.setReminder, NoteEditor (clopoțel), NotesScreen card |
 | Categorii/etichete pe notițe, filtrare | ⬜ etapa 5 (categoryId în DB) | |
 | Arhivă, blocare per notiță, șabloane, partajare către TNote | ⬜ | |
 | Export PDF, .tnote per notiță | ⬜ etapa 6 | |
 
 Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de bloc depinde de tastatură (există și Enter pe element gol pentru a ieși din listă); formatarea fără selecție se aplică pe tot blocul.
 
-## Todo
+## Todo (etapa 3)
 | Funcție | Status | Unde |
 |---|---|---|
-| Schema liste + itemi (+ sub-taskuri parentId) | ✅ | Entities.kt, TodoDao |
-| UI liste, bifat=tăiat, reorder, șterge bifate | ⬜ | ui/todo/ |
-| Memento pe listă | ⬜ | alarm/ |
-| Alarmă (sonerie, vibrație, volum, zile/dată, oră) full-screen | ⬜ | alarm/ |
-| Export listă (text/md/clipboard/share) | ⬜ | |
+| Liste + itemi, sub-taskuri (parentId), bifat=tăiat, bifatele jos | ✅ | data/TodoRepository.kt, ui/todo/TodoViewModel.kt, TodoScreen.kt |
+| Reordonare (mută sus/jos între frați din meniul item), indent/outdent, șterge bifate | ✅ | TodoRepository.move/indent/outdent/clearDone. Fără drag&drop |
+| Memento pe listă (notificare generică, iconiță, expirat roșu, deep link) | ✅ | ui/common/Dialogs.kt (ReminderDialog), alarm/ |
+| Alarmă pe listă: oră, zile săptămână sau dată, sonerie, vibrație (5 tipare), volum, volum crescător, snooze 5 min, ecran full-screen generic | ✅ | ui/todo/AlarmDialog.kt, alarm/AlarmService.kt, AlarmActivity.kt, domain/alarm/AlarmTime.kt |
+| Export listă (Markdown clipboard, text, fișier .md) | ✅ | TodoRepository.export |
+| Tabletă 2 panouri | ✅ | TodoScreen(twoPane) |
+
+## Alarme / memento (infrastructură, etapa 3)
+- `alarm/AlarmScheduler.kt`: programează DOAR următoarea apariție. Alarmă = `setAlarmClock`, memento = `setExactAndAllowWhileIdle` (fallback inexact). PendingIntent unic prin data URI `tnote://alarm/<kind>/<id>`.
+- `alarm/AlarmReceiver.kt` (declanșare) + `BootReceiver` (boot, TIME_SET, TIMEZONE, MY_PACKAGE_REPLACED -> `rescheduleAll`).
+- `alarm/AlarmService.kt`: foreground (mediaPlayback) doar cât sună, max 5 min; MediaPlayer pe USAGE_ALARM (sună și pe silențios), vibrație, volum crescător. La declanșare reprogramează următoarea apariție (zile) sau dezactivează alarma unică.
+- `alarm/Notifications.kt`: canale `reminders`/`alarm`, texte generice. `alarm/DeepLink.kt`: tap pe notificare -> tab + element.
+- Memento notițe: `NotesRepository.setReminder`, buton clopoțel în editor; coșul anulează mementoul.
+- Android 13+: POST_NOTIFICATIONS cerut la deschiderea dialogului de memento/alarmă.
+- ⬜ Ecran per producător pentru optimizare baterie (etapa 5). ⬜ Sonerie/vibrație implicite din Setări (etapa 5; acum default = alarma sistemului, vibrație Standard).
 
 ## Calendar
 | Funcție | Status | Unde |
@@ -76,4 +86,4 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 | Calendar lunar (nr. taskuri/zi, ◀ ▶, tap zi) | ⬜ |
 
 ## Etape
-1 ✅ schelet · 2 ✅ Note · 3 Todo+alarme · 4 Calendar · 5 Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat
+1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 Calendar · 5 Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat

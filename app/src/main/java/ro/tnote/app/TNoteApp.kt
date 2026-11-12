@@ -12,6 +12,7 @@ class TNoteApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        ro.tnote.app.alarm.Notifications.ensureChannels(this)
         // Curata cosul (>30 zile) la pornire; nu exista serviciu permanent.
         notes.scope.launch { notes.purgeExpiredTrash() }
     }
