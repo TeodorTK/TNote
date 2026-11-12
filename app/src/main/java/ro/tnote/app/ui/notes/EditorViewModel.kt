@@ -36,6 +36,7 @@ data class EditorState(
     val blocks: List<Block> = listOf(Block()),
     val pinned: Boolean = false,
     val reminderAt: Long? = null,
+    val categoryId: Long? = null,
     val focus: FocusReq? = null,
     /** Se incrementeaza cand textul unui bloc se schimba din afara campului (split, merge, undo). */
     val syncTick: Int = 0,
@@ -82,7 +83,7 @@ class EditorViewModel @Inject constructor(
                 val e = withContext(kotlinx.coroutines.Dispatchers.IO) { repo.load(id) }
                 base = e
                 val blocks = e?.let { BlockCodec.decode(it.blocksJson) }.orEmpty().ifEmpty { listOf(Block()) }
-                _state.value = EditorState(ready = true, noteId = id, title = e?.title.orEmpty(), blocks = blocks, pinned = e?.pinned == true, reminderAt = e?.reminderAt)
+                _state.value = EditorState(ready = true, noteId = id, title = e?.title.orEmpty(), blocks = blocks, pinned = e?.pinned == true, reminderAt = e?.reminderAt, categoryId = e?.categoryId)
             }
             dirty = false
         }
@@ -374,6 +375,18 @@ class EditorViewModel @Inject constructor(
             if (id == 0L) { onResult(false); return@launch }
             withContext(kotlinx.coroutines.Dispatchers.IO) { repo.setReminder(id, at) }
             _state.update { it.copy(reminderAt = at) }
+            onResult(true)
+        }
+    }
+
+    fun setCategory(cat: Long?, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            dirty = true
+            flushNow()
+            val id = _state.value.noteId
+            if (id == 0L) { onResult(false); return@launch }
+            withContext(kotlinx.coroutines.Dispatchers.IO) { repo.setCategory(id, cat) }
+            _state.update { it.copy(categoryId = cat) }
             onResult(true)
         }
     }

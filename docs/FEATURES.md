@@ -26,13 +26,13 @@ MVVM + Clean (ui/domain/data), 1 Activity, Compose M3, Room+FTS4, DataStore, Hil
 | Undo/Redo (100 pași, tastarea grupată 1s), autosave 600ms + la ieșire | ✅ | EditorViewModel |
 | Pin max 15 | ✅ | NotesRepository.togglePin |
 | Sortare: modificare/creare/titlu/manual (manual = mută sus/jos din meniu long-press) | ✅ | NotesViewModel, DataStore `notes_sort`. Drag&drop NU e făcut |
-| Coș: 30 zile (purge la pornire + la deschiderea coșului), restaurare, ștergere definitivă, golire | ✅ | NotesRepository, TrashScreen.kt. Cere auth la etapa 5 |
+| Coș: 30 zile (purge la pornire + la deschiderea coșului), restaurare, ștergere definitivă, golire; cere PIN/amprentă | ✅ | NotesRepository, TrashScreen.kt |
 | Căutare titlu+conținut, prefix, fără diacritice | ✅ | NotesRepository.observe, NoteText.searchText |
 | Export notiță: copiază text/Markdown, partajează text, fișier .md | ✅ | domain/blocks/NoteText.kt, ui/common/Share.kt |
 | Tabletă: listă + editor pe 2 panouri | ✅ | NotesScreen(twoPane) |
 | Memento (notificare generică, icon, expirat altă culoare, deep link) | ✅ | EditorViewModel.setReminder, NoteEditor (clopoțel), NotesScreen card |
-| Categorii/etichete pe notițe, filtrare | ⬜ etapa 5 (categoryId în DB) | |
-| Arhivă, blocare per notiță, șabloane, partajare către TNote | ⬜ | |
+| Categorii pe notițe + filtrare | ✅ | NotesViewModel, NoteEditor |
+| Arhivă, blocare per notiță, șabloane, partajare către TNote, scurtături/tile | ⬜ pachet „extra” | |
 | Export PDF, .tnote per notiță | ⬜ etapa 6 | |
 
 Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de bloc depinde de tastatură (există și Enter pe element gol pentru a ieși din listă); formatarea fără selecție se aplică pe tot blocul.
@@ -74,17 +74,19 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 | Gestionare categorii (editare/ștergere/culori) | ⬜ etapa 5 (acum: creare rapidă din editorul de task) | |
 | Sonerie/vibrație implicite din Setări pentru alarmele calendarului | ⬜ etapa 5 | |
 
-## Settings
+## Settings (etapa 5)
 | Funcție | Status | Unde |
 |---|---|---|
-| Teme dark (Graphite/AMOLED/Midnight/Forest/Plum) + 7 accente | ✅ | ui/theme/Theme.kt, ui/settings/ |
-| Notificare implicită calendar (comutator) | ✅ | SettingsRepository.calendarNotifyDefault |
-| Amprentă/PIN (app + coș), blocare 5 min, ascunde în recents | ⬜ | security/ |
-| Limbă (sistem / RO / EN) | 🚧 locales_config.xml există, UI lipsă | |
-| Sonerie + vibrație implicite, notificare calendar implicită | ⬜ | |
-| Categorii personalizate (nume+culoare) | ⬜ | |
-| Backup auto în folder, restaurare la prima pornire, export/import tot | ⬜ | backup/ |
-| Ecran optimizare baterie per producător (Xiaomi/Huawei/Samsung/OnePlus) | ⬜ | alarm/OemSettings |
+| Teme dark (Graphite/AMOLED/Midnight/Forest/Plum) + 7 accente | ✅ | ui/theme/Theme.kt, ui/settings/SettingsScreen.kt |
+| Blocare PIN 4–8 cifre (hash PBKDF2+sare), amprentă opțională, blocare la pornire și după 5 min în fundal, 5 greșeli => 30 s pauză | ✅ | security/AppLock.kt, domain/security/PinHasher.kt, ui/security/LockScreen.kt |
+| Coșul cere PIN/amprentă de fiecare dată când se deschide (dacă blocarea e activă) | ✅ | NotesScreen (showTrash) |
+| Ascunde conținutul în recents (API 33+: setRecentsScreenshotEnabled; sub 33: FLAG_SECURE, blochează și capturile) | ✅ | MainActivity.applyRecentsPrivacy |
+| Limbă: telefon / RO / EN (AppCompatDelegate.setApplicationLocales, persistat prin AppLocalesMetadataHolderService) | ✅ | SettingsScreen, AndroidManifest |
+| Sonerie + vibrație implicite (folosite la liste noi și la alarmele din calendar) | ✅ | SettingsRepository, AlarmService, AlarmDialog |
+| Notificare implicită calendar | ✅ | SettingsRepository.calendarNotifyDefault |
+| Categorii (creare/redenumire/culoare/ștergere), pe notițe (meniu editor, filtru în listă, punct colorat pe card) și pe taskuri calendar | ✅ | data/CategoryRepository.kt, NotesViewModel.categoryFilter |
+| Ecran „Alarme sigure”: stare notificări / alarme exacte / optimizare baterie + deschide pornirea automată a producătorului (Xiaomi, Huawei, Samsung, OnePlus, Oppo, Vivo) | ✅ | alarm/OemSettings.kt |
+| Backup automat în folder, restaurare la prima pornire, export/import tot | ⬜ etapa 6 | backup/ |
 
 ## Widgeturi (Glance, redimensionabile, fără update periodic)
 | Widget | Status |
@@ -95,4 +97,4 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 | Calendar lunar (nr. taskuri/zi, ◀ ▶, tap zi) | ⬜ |
 
 ## Etape
-1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat
+1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 ✅ Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat

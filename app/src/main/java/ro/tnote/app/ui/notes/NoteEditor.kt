@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PushPin
@@ -107,7 +108,7 @@ import ro.tnote.app.ui.common.Share
 import java.io.File
 
 @Composable
-fun NoteEditor(vm: EditorViewModel, attachmentDir: File, showBack: Boolean, onBack: () -> Unit) {
+fun NoteEditor(vm: EditorViewModel, categories: List<ro.tnote.app.data.db.CategoryEntity>, attachmentDir: File, showBack: Boolean, onBack: () -> Unit) {
     val s by vm.state.collectAsState()
     val closeAndSave = { vm.flush(); onBack() }
     if (showBack) BackHandler(onBack = closeAndSave)
@@ -120,7 +121,7 @@ fun NoteEditor(vm: EditorViewModel, attachmentDir: File, showBack: Boolean, onBa
     }
 
     Column(Modifier.fillMaxSize()) {
-        EditorTopBar(vm, s, showBack, closeAndSave, onBack)
+        EditorTopBar(vm, s, categories, showBack, closeAndSave, onBack)
         if (!s.ready) {
             Box(Modifier.weight(1f))
         } else {
@@ -155,11 +156,31 @@ fun NoteEditor(vm: EditorViewModel, attachmentDir: File, showBack: Boolean, onBa
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun EditorTopBar(vm: EditorViewModel, s: EditorState, showBack: Boolean, closeAndSave: () -> Unit, onDone: () -> Unit) {
+private fun EditorTopBar(vm: EditorViewModel, s: EditorState, categories: List<ro.tnote.app.data.db.CategoryEntity>, showBack: Boolean, closeAndSave: () -> Unit, onDone: () -> Unit) {
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     var reminderDialog by remember { mutableStateOf(false) }
+    var categoryDialog by remember { mutableStateOf(false) }
+    if (categoryDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { categoryDialog = false },
+            title = { Text(stringResource(R.string.category)) },
+            text = {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.material3.FilterChip(s.categoryId == null, { categoryDialog = false; vm.setCategory(null) {} }, label = { Text(stringResource(R.string.none)) })
+                    categories.forEach { c ->
+                        androidx.compose.material3.FilterChip(
+                            s.categoryId == c.id, { categoryDialog = false; vm.setCategory(c.id) {} }, label = { Text(c.name) },
+                            leadingIcon = { Box(Modifier.size(12.dp).clip(CircleShape).background(Color(c.colorArgb))) },
+                        )
+                    }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton({ categoryDialog = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     val ensureNotif = ro.tnote.app.ui.common.rememberNotificationPermission()
     if (reminderDialog) {
         val done = { ok: Boolean ->
@@ -194,6 +215,11 @@ private fun EditorTopBar(vm: EditorViewModel, s: EditorState, showBack: Boolean,
                         menu = false
                         vm.togglePin { r -> if (r == PinResult.LIMIT) Toast.makeText(ctx, ctx.getString(R.string.pin_limit), Toast.LENGTH_SHORT).show() }
                     },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.category)) },
+                    leadingIcon = { Icon(Icons.Filled.Label, null) },
+                    onClick = { menu = false; categoryDialog = true },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.copy_text)) },

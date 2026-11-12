@@ -55,14 +55,17 @@ import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun AlarmDialog(list: TodoListEntity, onSave: (TodoListEntity) -> Unit, onDismiss: () -> Unit) {
+fun AlarmDialog(
+    list: TodoListEntity, defaultRingtone: String?, defaultVibration: Int,
+    onSave: (TodoListEntity) -> Unit, onDismiss: () -> Unit,
+) {
     val ctx = LocalContext.current
     var enabled by remember { mutableStateOf(list.alarmEnabled || true) }
     val time = rememberTimePickerState(list.alarmHour, list.alarmMinute, is24Hour = true)
     var days by remember { mutableIntStateOf(list.alarmDaysMask) }
     var date by remember { mutableStateOf(list.alarmDateEpochDay?.let { LocalDate.ofEpochDay(it) }) }
-    var ringtone by remember { mutableStateOf(list.ringtoneUri) }
-    var vibration by remember { mutableIntStateOf(list.vibrationPattern) }
+    var ringtone by remember { mutableStateOf(if (list.alarmEnabled) list.ringtoneUri else (list.ringtoneUri ?: defaultRingtone)) }
+    var vibration by remember { mutableIntStateOf(if (list.alarmEnabled) list.vibrationPattern else defaultVibration) }
     var volume by remember { mutableIntStateOf(list.volumePercent) }
     var gradual by remember { mutableStateOf(list.gradualVolume) }
     var pickDate by remember { mutableStateOf(false) }

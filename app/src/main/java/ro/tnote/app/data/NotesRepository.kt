@@ -62,6 +62,8 @@ class NotesRepository @Inject constructor(
         return base.id
     }
 
+    suspend fun setCategory(id: Long, cat: Long?) = dao.setCategory(id, cat)
+
     suspend fun setReminder(id: Long, at: Long?) {
         dao.setReminder(id, at)
         if (at == null) scheduler.cancelReminder(ro.tnote.app.alarm.AlarmScheduler.Kind.NOTE, id)

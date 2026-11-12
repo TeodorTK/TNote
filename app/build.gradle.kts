@@ -81,5 +81,6 @@ dependencies {
     implementation(libs.work)
     implementation(libs.coroutines.android)
     implementation(libs.coil.compose)
+    implementation(libs.biometric)
     testImplementation("junit:junit:4.13.2")
 }

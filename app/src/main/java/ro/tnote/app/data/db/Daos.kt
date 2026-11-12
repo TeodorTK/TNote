@@ -13,7 +13,7 @@ interface CategoryDao {
     @Query("SELECT * FROM category ORDER BY sortOrder, id")
     fun observeAll(): Flow<List<CategoryEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(c: CategoryEntity): Long
-    @Delete suspend fun delete(c: CategoryEntity)
+    @Query("DELETE FROM category WHERE id = :id") suspend fun deleteById(id: Long)
 }
 
 data class NoteListItem(
@@ -62,6 +62,12 @@ interface NoteDao {
     /** Actualizeaza doar continutul: NU atinge pinned/reminderAt (modificate din alte locuri). */
     @Query("UPDATE note SET title = :title, blocksJson = :json, plainText = :plain, preview = :preview, updatedAt = :now WHERE id = :id")
     suspend fun updateContent(id: Long, title: String, json: String, plain: String, preview: String, now: Long)
+
+    @Query("UPDATE note SET categoryId = :cat WHERE id = :id")
+    suspend fun setCategory(id: Long, cat: Long?)
+
+    @Query("UPDATE note SET categoryId = NULL WHERE categoryId = :cat")
+    suspend fun detachCategory(cat: Long)
 
     @Query("UPDATE note SET reminderAt = :at WHERE id = :id")
     suspend fun setReminder(id: Long, at: Long?)
@@ -199,6 +205,7 @@ interface CalendarDao {
     @Insert suspend fun insert(t: CalendarTaskEntity): Long
     @Update suspend fun update(t: CalendarTaskEntity)
 
+    @Query("UPDATE calendar_task SET categoryId = NULL WHERE categoryId = :cat") suspend fun detachCategory(cat: Long)
     @Query("DELETE FROM calendar_task WHERE id = :id") suspend fun delete(id: Long)
     @Query("DELETE FROM task_occurrence WHERE taskId = :id") suspend fun deleteOccurrences(id: Long)
 

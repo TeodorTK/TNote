@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import ro.tnote.app.R
 import ro.tnote.app.data.TodoRepository
@@ -33,6 +34,7 @@ import javax.inject.Inject
 class AlarmService : Service() {
     @Inject lateinit var todo: TodoRepository
     @Inject lateinit var scheduler: AlarmScheduler
+    @Inject lateinit var settingsRepo: ro.tnote.app.data.prefs.SettingsRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
@@ -59,7 +61,8 @@ class AlarmService : Service() {
             if (!isSnooze) {
                 if (calId >= 0) scheduler.scheduleCalendarTask(calId) else todo.onAlarmFired(listId)
             }
-            handler.post { startSignals(list) }
+            val defaults = settingsRepo.settings.first()
+            handler.post { startSignals(list, defaults) }
         }
         handler.postDelayed({ stopAlarm() }, TIMEOUT_MS)
         return START_NOT_STICKY
@@ -90,7 +93,7 @@ class AlarmService : Service() {
         else startForeground(NOTIF_ID, n)
     }
 
-    private fun startSignals(list: TodoListEntity?) {
+    private fun startSignals(list: TodoListEntity?, defaults: ro.tnote.app.data.prefs.AppSettings) {
         val target = ((list?.volumePercent ?: 80) / 100f).coerceIn(0.05f, 1f)
         val gradual = list?.gradualVolume ?: true
         val attrs = AudioAttributes.Builder()
@@ -99,6 +102,7 @@ class AlarmService : Service() {
             .build()
         val uris = listOfNotNull(
             list?.ringtoneUri?.let { Uri.parse(it) },
+            defaults.defaultRingtone?.let { Uri.parse(it) },
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
         )
@@ -116,7 +120,7 @@ class AlarmService : Service() {
             if (mp != null) { player = mp; break }
         }
         if (gradual) ramp(target, 0)
-        vibrate(list?.vibrationPattern ?: 1, attrs)
+        vibrate(list?.vibrationPattern ?: defaults.defaultVibration, attrs)
     }
 
     private fun ramp(target: Float, step: Int) {

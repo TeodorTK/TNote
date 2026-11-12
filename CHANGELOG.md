@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0 (în lucru)
+- Etapa 5: Setări complete (teme/accente, limbă, PIN + amprentă, blocare 5 min, coș protejat, ascundere în recents, sonerie/vibrație implicite, categorii cu filtru pe notițe, ecran alarme sigure pe producători).
 - Etapa 4: calendar (lună cu swipe, zi cu axă de ore, taskuri toată ziua/cu durată, recurență zilnic/săptămânal/lunar/anual/N zile, notificare la oră aleasă, alarmă cu offset, bifare, categorii rapide, sărbători RO, export .ics).
 - Etapa 3: liste Todo cu sub-taskuri, memento (notițe + liste, notificare generică, deep link), alarme (zile/dată, sonerie, vibrație, volum crescător, snooze 5 min, full-screen), reprogramare după boot. Fix: autosave-ul notițelor nu mai suprascrie pin/memento.
 - Etapa 2: editor de notițe pe blocuri (format inline, liste, bife, imagini, documente, tabel cu formule), undo/redo, autosave, pin(15), sortare, căutare FTS, coș 30 zile, export text/MD, layout 2 panouri pe tabletă.

@@ -249,7 +249,7 @@ private fun TodoDetail(vm: TodoViewModel, showBack: Boolean, onBack: () -> Unit)
             onRemove = if (l.reminderAt != null) ({ vm.setReminder(null); dialog = null }) else null,
             onDismiss = { dialog = null },
         )
-        "alarm" -> AlarmDialog(l, onSave = { vm.saveAlarm(it); dialog = null }, onDismiss = { dialog = null })
+        "alarm" -> AlarmDialog(l, vm.settings.value.defaultRingtone, vm.settings.value.defaultVibration, onSave = { vm.saveAlarm(it); dialog = null }, onDismiss = { dialog = null })
         "rename" -> {
             var name by remember { mutableStateOf(l.name) }
             AlertDialog(

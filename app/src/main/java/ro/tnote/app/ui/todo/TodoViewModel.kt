@@ -22,7 +22,13 @@ data class TodoRow(val item: TodoItemEntity, val child: Boolean)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class TodoViewModel @Inject constructor(private val repo: TodoRepository) : ViewModel() {
+class TodoViewModel @Inject constructor(
+    private val repo: TodoRepository,
+    settingsRepo: ro.tnote.app.data.prefs.SettingsRepository,
+) : ViewModel() {
+    val settings: StateFlow<ro.tnote.app.data.prefs.AppSettings> = settingsRepo.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ro.tnote.app.data.prefs.AppSettings())
+
 
     val lists: StateFlow<List<TodoListSummary>?> = repo.summaries()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)

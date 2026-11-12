@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
@@ -67,6 +70,8 @@ fun NotesScreen(twoPane: Boolean) {
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showTrash by rememberSaveable { mutableStateOf(false) }
     val editorState by editorVm.state.collectAsState()
+    val categories by listVm.categories.collectAsState()
+    val lockVm: ro.tnote.app.ui.security.LockViewModel = hiltViewModel()
 
     LaunchedEffect(openId) { openId?.let { editorVm.open(it) } }
     val link by ro.tnote.app.alarm.DeepLink.target.collectAsState()
@@ -81,7 +86,9 @@ fun NotesScreen(twoPane: Boolean) {
 
     if (showTrash) {
         BackHandler { showTrash = false }
-        TrashScreen(listVm, onBack = { showTrash = false })
+        var authed by remember { mutableStateOf(!lockVm.lock.config.lockEnabled) }
+        if (!authed) ro.tnote.app.ui.security.LockScreen(onUnlocked = { authed = true }, onCancel = { showTrash = false })
+        else TrashScreen(listVm, onBack = { showTrash = false })
         return
     }
 
@@ -101,14 +108,14 @@ fun NotesScreen(twoPane: Boolean) {
             list(Modifier.width(360.dp).fillMaxSize())
             VerticalDivider()
             Box(Modifier.weight(1f).fillMaxSize()) {
-                if (openId != null) NoteEditor(editorVm, dir, showBack = false, onBack = closeEditor)
+                if (openId != null) NoteEditor(editorVm, categories, dir, showBack = false, onBack = closeEditor)
                 else Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.pick_a_note), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
     } else if (openId != null) {
-        NoteEditor(editorVm, dir, showBack = true, onBack = closeEditor)
+        NoteEditor(editorVm, categories, dir, showBack = true, onBack = closeEditor)
     } else {
         list(Modifier.fillMaxSize())
     }
@@ -153,6 +160,21 @@ private fun NotesList(
                 }
                 IconButton(onClick = onTrash) { Icon(Icons.Filled.Delete, stringResource(R.string.trash)) }
             }
+            val cats by vm.categories.collectAsState()
+            val filter by vm.categoryFilter.collectAsState()
+            if (cats.isNotEmpty()) androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(bottom = 6.dp),
+            ) {
+                item { androidx.compose.material3.FilterChip(filter == null, { vm.categoryFilter.value = null }, label = { Text(stringResource(R.string.all)) }) }
+                items(cats.size) { i ->
+                    val c = cats[i]
+                    androidx.compose.material3.FilterChip(
+                        filter == c.id, { vm.categoryFilter.value = if (filter == c.id) null else c.id }, label = { Text(c.name) },
+                        leadingIcon = { Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(c.colorArgb))) },
+                    )
+                }
+            }
             val items = notes
             when {
                 items == null -> Box(Modifier.fillMaxSize())
@@ -190,6 +212,8 @@ private fun sortLabel(s: NoteSort) = when (s) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NoteCard(n: NoteListItem, selected: Boolean, manual: Boolean, vm: NotesViewModel, onOpen: () -> Unit) {
+    val cats by vm.categories.collectAsState()
+    val catColor = cats.firstOrNull { it.id == n.categoryId }?.colorArgb
     var menu by remember { mutableStateOf(false) }
     val reminderColor = n.reminderAt?.let { if (it < System.currentTimeMillis()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary }
     Box {
@@ -204,6 +228,7 @@ private fun NoteCard(n: NoteListItem, selected: Boolean, manual: Boolean, vm: No
                     if (n.title.isNotBlank()) {
                         Text(n.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     } else Box(Modifier.weight(1f))
+                    if (catColor != null) Box(Modifier.padding(start = 4.dp).size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(catColor)))
                     if (reminderColor != null) Icon(Icons.Filled.NotificationsActive, null, tint = reminderColor, modifier = Modifier.padding(start = 4.dp))
                     if (n.pinned) Icon(Icons.Filled.PushPin, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
                 }

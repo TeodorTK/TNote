@@ -31,7 +31,13 @@ enum class NoteSort { UPDATED, CREATED, TITLE, MANUAL }
 class NotesViewModel @Inject constructor(
     private val repo: NotesRepository,
     private val settings: SettingsRepository,
+    categoryRepo: ro.tnote.app.data.CategoryRepository,
 ) : ViewModel() {
+
+    val categories: StateFlow<List<ro.tnote.app.data.db.CategoryEntity>> = categoryRepo.observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** null = toate. */
+    val categoryFilter = MutableStateFlow<Long?>(null)
 
     val query = MutableStateFlow("")
 
@@ -39,8 +45,8 @@ class NotesViewModel @Inject constructor(
         .map { s -> runCatching { NoteSort.valueOf(s.notesSort) }.getOrDefault(NoteSort.UPDATED) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), NoteSort.UPDATED)
 
-    val notes: StateFlow<List<NoteListItem>?> = combine(query.debounce(180), sort) { q, s -> q to s }
-        .flatMapLatest { (q, s) -> repo.observe(q).map { list -> sorted(list, s) } }
+    val notes: StateFlow<List<NoteListItem>?> = combine(query.debounce(180), sort, categoryFilter) { q, s, c -> Triple(q, s, c) }
+        .flatMapLatest { (q, s, c) -> repo.observe(q).map { list -> sorted(if (c == null) list else list.filter { it.categoryId == c }, s) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val trash: StateFlow<List<NoteListItem>> = repo.observeTrash()

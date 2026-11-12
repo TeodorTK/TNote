@@ -1,6 +1,16 @@
 package ro.tnote.app
 
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import ro.tnote.app.ui.security.LockScreen
+import javax.inject.Inject
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -16,6 +26,18 @@ import ro.tnote.app.ui.theme.TNoteTheme
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    @Inject lateinit var appLock: ro.tnote.app.security.AppLock
+
+    override fun onStart() { super.onStart(); appLock.onForeground() }
+    override fun onStop() { appLock.onBackground(); super.onStop() }
+
+    /** Ascunde continutul in lista de aplicatii recente. */
+    private fun applyRecentsPrivacy(hide: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!hide)
+        else if (hide) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -30,8 +52,16 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val vm: AppViewModel = hiltViewModel()
             val s by vm.settings.collectAsState()
+            val locked by vm.lock.locked.collectAsState()
+            val ready by vm.lock.ready.collectAsState()
+            LaunchedEffect(s.hideRecents) { applyRecentsPrivacy(s.hideRecents) }
             TNoteTheme(s.theme, s.accent) {
-                TNoteRoot(widthClass = calculateWindowSizeClass(this).widthSizeClass)
+                if (ready) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                        TNoteRoot(widthClass = calculateWindowSizeClass(this@MainActivity).widthSizeClass)
+                        if (locked) LockScreen(onUnlocked = vm.lock::unlock)
+                    }
+                } else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
             }
         }
     }
