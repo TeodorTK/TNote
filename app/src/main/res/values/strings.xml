@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">TNote</string>
+    <string name="tab_notes">Notes</string>
+    <string name="tab_todo">To-do</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_settings">Settings</string>
+    <string name="placeholder_notes">Your notes will appear here</string>
+    <string name="placeholder_todo">Your to-do lists will appear here</string>
+    <string name="placeholder_calendar">Your calendar will appear here</string>
+    <string name="placeholder_settings">Theme, security, language, backup</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="theme_graphite">Graphite</string>
+    <string name="theme_amoled">AMOLED Black</string>
+    <string name="theme_midnight">Midnight Blue</string>
+    <string name="theme_forest">Forest</string>
+    <string name="theme_plum">Plum</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_coral">Coral</string>
+    <string name="accent_pink">Pink</string>
+</resources>

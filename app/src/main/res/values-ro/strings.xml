@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">TNote</string>
+    <string name="tab_notes">Notițe</string>
+    <string name="tab_todo">Todo</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_settings">Setări</string>
+    <string name="placeholder_notes">Notițele tale vor apărea aici</string>
+    <string name="placeholder_todo">Listele tale de sarcini vor apărea aici</string>
+    <string name="placeholder_calendar">Calendarul tău va apărea aici</string>
+    <string name="placeholder_settings">Temă, securitate, limbă, backup</string>
+    <string name="settings_theme">Temă</string>
+    <string name="settings_accent">Culoare de accent</string>
+    <string name="theme_graphite">Grafit</string>
+    <string name="theme_amoled">Negru AMOLED</string>
+    <string name="theme_midnight">Albastru noapte</string>
+    <string name="theme_forest">Pădure</string>
+    <string name="theme_plum">Prună</string>
+    <string name="accent_teal">Turcoaz</string>
+    <string name="accent_amber">Chihlimbar</string>
+    <string name="accent_blue">Albastru</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_green">Verde</string>
+    <string name="accent_coral">Coral</string>
+    <string name="accent_pink">Roz</string>
+</resources>
