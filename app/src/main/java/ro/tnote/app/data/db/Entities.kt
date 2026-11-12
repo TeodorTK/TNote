@@ -22,6 +22,7 @@ data class NoteEntity(
     val title: String = "",
     val blocksJson: String = "[]",
     val plainText: String = "",
+    val preview: String = "",
     val categoryId: Long? = null,
     val pinned: Boolean = false,
     val pinOrder: Int = 0,

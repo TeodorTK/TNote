@@ -1,0 +1,381 @@
+package ro.tnote.app.ui.notes
+
+import android.net.Uri
+import android.os.SystemClock
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import ro.tnote.app.data.AttachmentStore
+import ro.tnote.app.data.NotesRepository
+import ro.tnote.app.data.PinResult
+import ro.tnote.app.data.db.NoteEntity
+import ro.tnote.app.domain.blocks.Block
+import ro.tnote.app.domain.blocks.BlockCodec
+import ro.tnote.app.domain.blocks.BlockType
+import ro.tnote.app.domain.blocks.NoteText
+import ro.tnote.app.domain.blocks.Spans
+import javax.inject.Inject
+
+data class FocusReq(val blockId: String, val pos: Int, val n: Int)
+
+data class EditorState(
+    val ready: Boolean = false,
+    val noteId: Long = 0,
+    val title: String = "",
+    val blocks: List<Block> = listOf(Block()),
+    val pinned: Boolean = false,
+    val focus: FocusReq? = null,
+    /** Se incrementeaza cand textul unui bloc se schimba din afara campului (split, merge, undo). */
+    val syncTick: Int = 0,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
+)
+
+@HiltViewModel
+class EditorViewModel @Inject constructor(
+    private val repo: NotesRepository,
+    private val attachments: AttachmentStore,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(EditorState())
+    val state: StateFlow<EditorState> = _state.asStateFlow()
+
+    private var base: NoteEntity? = null
+    private val undoStack = ArrayDeque<List<Block>>()
+    private val redoStack = ArrayDeque<List<Block>>()
+    private var lastTypingAt = 0L
+    private var dirty = false
+    private var focusCounter = 0
+    private val saveMutex = Mutex()
+    private var autosave: Job? = null
+
+    /** Selectia curenta (nu e state: doar o citeste toolbar-ul). */
+    var selBlock: String? = null
+    var selStart = 0
+    var selEnd = 0
+
+    // ---------- incarcare / salvare ----------
+
+    fun open(id: Long) {
+        viewModelScope.launch {
+            flushNow()
+            _state.update { it.copy(ready = false) }
+            undoStack.clear(); redoStack.clear()
+            selBlock = null
+            if (id == 0L) {
+                base = null
+                val first = Block()
+                _state.value = EditorState(ready = true, blocks = listOf(first), focus = FocusReq(first.id, 0, ++focusCounter))
+            } else {
+                val e = withContext(kotlinx.coroutines.Dispatchers.IO) { repo.load(id) }
+                base = e
+                val blocks = e?.let { BlockCodec.decode(it.blocksJson) }.orEmpty().ifEmpty { listOf(Block()) }
+                _state.value = EditorState(ready = true, noteId = id, title = e?.title.orEmpty(), blocks = blocks, pinned = e?.pinned == true)
+            }
+            dirty = false
+        }
+    }
+
+    private fun scheduleSave() {
+        dirty = true
+        autosave?.cancel()
+        autosave = viewModelScope.launch { delay(600); flushNow() }
+    }
+
+    /** Salveaza imediat (se apeleaza si la iesirea din editor). */
+    fun flush() { repo.scope.launch { flushNow() } }
+
+    private suspend fun flushNow() = withContext(NonCancellable) {
+        saveMutex.withLock {
+            if (!dirty) return@withLock
+            val s = _state.value
+            if (!s.ready) return@withLock
+            dirty = false
+            if (s.noteId == 0L && NoteText.isEmpty(s.title, s.blocks)) return@withLock
+            val id = repo.save(base?.takeIf { it.id == s.noteId }, s.title, s.blocks)
+            if (s.noteId == 0L) {
+                base = repo.load(id)
+                _state.update { if (it.noteId == 0L) it.copy(noteId = id) else it }
+            } else {
+                base = base?.copy(title = s.title)
+            }
+        }
+    }
+
+    override fun onCleared() { flush() }
+
+    // ---------- istoric ----------
+
+    private fun pushUndo(blocks: List<Block>) {
+        undoStack.addLast(blocks)
+        if (undoStack.size > 100) undoStack.removeFirst()
+    }
+
+    private fun edit(typing: Boolean = false, f: (List<Block>) -> List<Block>) {
+        val cur = _state.value
+        val now = SystemClock.elapsedRealtime()
+        if (!typing || now - lastTypingAt > 1000) pushUndo(cur.blocks)
+        lastTypingAt = if (typing) now else 0
+        redoStack.clear()
+        _state.update { it.copy(blocks = f(it.blocks), canUndo = true, canRedo = false) }
+        scheduleSave()
+    }
+
+    fun undo() {
+        val prev = undoStack.removeLastOrNull() ?: return
+        redoStack.addLast(_state.value.blocks)
+        _state.update { it.copy(blocks = prev, syncTick = it.syncTick + 1, canUndo = undoStack.isNotEmpty(), canRedo = true) }
+        lastTypingAt = 0
+        scheduleSave()
+    }
+
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        undoStack.addLast(_state.value.blocks)
+        _state.update { it.copy(blocks = next, syncTick = it.syncTick + 1, canUndo = true, canRedo = redoStack.isNotEmpty()) }
+        lastTypingAt = 0
+        scheduleSave()
+    }
+
+    // ---------- titlu / text ----------
+
+    fun setTitle(t: String) {
+        _state.update { it.copy(title = t) }
+        scheduleSave()
+    }
+
+    private fun requestFocus(blockId: String, pos: Int) {
+        _state.update { it.copy(focus = FocusReq(blockId, pos, ++focusCounter)) }
+    }
+
+    fun consumeFocus(n: Int) {
+        _state.update { if (it.focus?.n == n) it.copy(focus = null) else it }
+    }
+
+    private fun List<Block>.replaceAt(i: Int, b: Block) = toMutableList().also { it[i] = b }
+
+    fun onText(id: String, newText: String) {
+        val blocks = _state.value.blocks
+        val i = blocks.indexOfFirst { it.id == id }
+        if (i < 0) return
+        val b = blocks[i]
+        if (b.text == newText) return
+        val spans = Spans.applyEdit(b.text, newText, b.spans)
+        if ('\n' !in newText) {
+            edit(typing = true) { it.replaceAt(i, b.copy(text = newText, spans = spans)) }
+            return
+        }
+        // Enter pe element de lista gol = iesire din lista
+        if (b.type.isList && b.text.isEmpty() && newText == "\n") {
+            edit {
+                it.replaceAt(i, if (b.indent > 0) b.copy(indent = b.indent - 1) else b.copy(type = BlockType.PARAGRAPH, checked = false))
+            }
+            bump()
+            requestFocus(id, 0)
+            return
+        }
+        val lines = Spans.splitLines(newText, spans)
+        val nextType = when (b.type) { BlockType.H1, BlockType.H2, BlockType.H3 -> BlockType.PARAGRAPH; else -> b.type }
+        val head = b.copy(text = lines.first().first, spans = lines.first().second)
+        val tail = lines.drop(1).map { Block(type = nextType, text = it.first, spans = it.second, indent = b.indent) }
+        edit { cur -> cur.toMutableList().also { m -> m[i] = head; m.addAll(i + 1, tail) } }
+        bump()
+        val pos = if (lines.size == 2) 0 else tail.last().text.length
+        requestFocus(tail.last().id, pos)
+    }
+
+    private fun bump() = _state.update { it.copy(syncTick = it.syncTick + 1) }
+
+    fun backspaceAtStart(id: String) {
+        val blocks = _state.value.blocks
+        val i = blocks.indexOfFirst { it.id == id }
+        if (i < 0) return
+        val b = blocks[i]
+        if (b.type != BlockType.PARAGRAPH) {
+            edit { it.replaceAt(i, b.copy(type = BlockType.PARAGRAPH, checked = false)) }
+            return
+        }
+        if (b.indent > 0) { edit { it.replaceAt(i, b.copy(indent = b.indent - 1)) }; return }
+        if (i == 0) return
+        val prev = blocks[i - 1]
+        if (prev.type.isText) {
+            val merged = prev.copy(text = prev.text + b.text, spans = Spans.concat(prev.text.length, prev.spans, b.spans))
+            edit { cur -> cur.toMutableList().also { it[i - 1] = merged; it.removeAt(i) } }
+            bump()
+            requestFocus(prev.id, prev.text.length)
+        } else if (b.text.isEmpty()) {
+            edit { cur -> cur.toMutableList().also { it.removeAt(i) } }
+        }
+    }
+
+    // ---------- formatare ----------
+
+    private fun focusedIndex(): Int {
+        val id = selBlock ?: return -1
+        return _state.value.blocks.indexOfFirst { it.id == id }
+    }
+
+    private fun withFocused(f: (Block, Int, Int) -> Block) {
+        val i = focusedIndex()
+        if (i < 0) return
+        val b = _state.value.blocks[i]
+        if (!b.type.isText) return
+        val whole = selStart == selEnd
+        val s = if (whole) 0 else minOf(selStart, selEnd)
+        val e = if (whole) b.text.length else maxOf(selStart, selEnd)
+        if (b.text.isEmpty()) return
+        edit { it.replaceAt(i, f(b, s, e)) }
+    }
+
+    /** Fara selectie: se aplica pe tot blocul. */
+    fun toggleFormat(flag: Int) = withFocused { b, s, e ->
+        b.copy(spans = Spans.toggleFlag(b.text.length, b.spans, s, e, flag))
+    }
+
+    fun setTextColor(color: Int) = withFocused { b, s, e ->
+        b.copy(spans = Spans.setColor(b.text.length, b.spans, s, e, color))
+    }
+
+    fun setHighlight(color: Int) = withFocused { b, s, e ->
+        b.copy(spans = Spans.setBg(b.text.length, b.spans, s, e, color))
+    }
+
+    fun setType(type: BlockType) {
+        val i = focusedIndex()
+        if (i < 0) return
+        val b = _state.value.blocks[i]
+        if (!b.type.isText) return
+        edit { it.replaceAt(i, b.copy(type = if (b.type == type) BlockType.PARAGRAPH else type, checked = false)) }
+    }
+
+    fun cycleHeading() {
+        val i = focusedIndex()
+        if (i < 0) return
+        val b = _state.value.blocks[i]
+        if (!b.type.isText) return
+        val next = when (b.type) {
+            BlockType.H1 -> BlockType.H2
+            BlockType.H2 -> BlockType.H3
+            BlockType.H3 -> BlockType.PARAGRAPH
+            else -> BlockType.H1
+        }
+        edit { it.replaceAt(i, b.copy(type = next, checked = false)) }
+    }
+
+    fun indent(delta: Int) {
+        val i = focusedIndex()
+        if (i < 0) return
+        val b = _state.value.blocks[i]
+        if (!b.type.isText) return
+        val n = (b.indent + delta).coerceIn(0, 5)
+        if (n != b.indent) edit { it.replaceAt(i, b.copy(indent = n)) }
+    }
+
+    fun setChecked(id: String, checked: Boolean) {
+        val i = _state.value.blocks.indexOfFirst { it.id == id }
+        if (i >= 0) edit { it.replaceAt(i, it[i].copy(checked = checked)) }
+    }
+
+    // ---------- blocuri speciale ----------
+
+    fun insertBlock(block: Block) {
+        val blocks = _state.value.blocks
+        val fi = focusedIndex()
+        val at = if (fi >= 0) fi else blocks.lastIndex
+        val cur = blocks.getOrNull(at)
+        edit { list ->
+            val m = list.toMutableList()
+            var idx = at + 1
+            if (cur != null && cur.type == BlockType.PARAGRAPH && cur.text.isEmpty()) {
+                m[at] = block
+                idx = at + 1
+            } else {
+                m.add(idx, block)
+                idx++
+            }
+            if (idx >= m.size || !m[idx].type.isText) m.add(idx, Block())
+            m
+        }
+        if (block.type.isText) requestFocus(block.id, 0)
+    }
+
+    fun insertTable() = insertBlock(Block.table())
+    fun insertDivider() = insertBlock(Block(type = BlockType.DIVIDER))
+
+    fun attach(uri: Uri, image: Boolean) {
+        viewModelScope.launch {
+            val a = attachments.import(uri) ?: return@launch
+            insertBlock(
+                Block(
+                    type = if (image) BlockType.IMAGE else BlockType.FILE,
+                    uri = a.fileName, name = a.displayName, mime = a.mime,
+                ),
+            )
+        }
+    }
+
+    fun deleteBlock(id: String) {
+        val i = _state.value.blocks.indexOfFirst { it.id == id }
+        if (i < 0) return
+        edit { cur -> cur.toMutableList().also { it.removeAt(i); if (it.isEmpty()) it.add(Block()) } }
+    }
+
+    // ---------- tabel ----------
+
+    private fun updateTable(id: String, typing: Boolean = false, f: (List<List<String>>) -> List<List<String>>) {
+        val i = _state.value.blocks.indexOfFirst { it.id == id }
+        if (i < 0) return
+        val b = _state.value.blocks[i]
+        edit(typing) { it.replaceAt(i, b.copy(cells = f(b.cells))) }
+    }
+
+    fun setCell(id: String, r: Int, c: Int, text: String) = updateTable(id, typing = true) { cells ->
+        cells.mapIndexed { ri, row -> if (ri == r) row.mapIndexed { ci, v -> if (ci == c) text else v } else row }
+    }
+
+    fun addRow(id: String) = updateTable(id) { it + listOf(List(it.firstOrNull()?.size ?: 1) { "" }) }
+    fun addColumn(id: String) = updateTable(id) { cells -> cells.map { it + "" } }
+    fun removeRow(id: String, r: Int) = updateTable(id) { if (it.size > 1) it.filterIndexed { i, _ -> i != r } else it }
+    fun removeColumn(id: String, c: Int) = updateTable(id) { cells ->
+        if ((cells.firstOrNull()?.size ?: 0) > 1) cells.map { row -> row.filterIndexed { i, _ -> i != c } } else cells
+    }
+
+    // ---------- actiuni pe notita ----------
+
+    fun togglePin(onResult: (PinResult) -> Unit) {
+        viewModelScope.launch {
+            flushNow()
+            val id = _state.value.noteId
+            if (id == 0L) return@launch
+            val res = withContext(kotlinx.coroutines.Dispatchers.IO) { repo.togglePin(id, _state.value.pinned) }
+            if (res != PinResult.LIMIT) _state.update { it.copy(pinned = res == PinResult.PINNED) }
+            onResult(res)
+        }
+    }
+
+    fun trash(onDone: () -> Unit) {
+        viewModelScope.launch {
+            flushNow()
+            val id = _state.value.noteId
+            if (id != 0L) withContext(kotlinx.coroutines.Dispatchers.IO) { repo.trash(id) }
+            dirty = false
+            _state.update { it.copy(ready = false) }
+            onDone()
+        }
+    }
+
+    fun markdown() = _state.value.let { NoteText.toMarkdown(it.title, it.blocks) }
+    fun plain() = _state.value.let { NoteText.toPlain(it.title, it.blocks) }
+    fun titleForFile() = _state.value.title.ifBlank { "note" }.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").take(40)
+}

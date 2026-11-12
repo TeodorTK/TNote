@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "9fe7031e2d0f125ccd7e80b73883e0d4",
+    "identityHash": "bf3a27bc0232acbb3eb5cbb131e335a1",
     "entities": [
       {
         "tableName": "category",
@@ -44,7 +44,7 @@
       },
       {
         "tableName": "note",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `blocksJson` TEXT NOT NULL, `plainText` TEXT NOT NULL, `categoryId` INTEGER, `pinned` INTEGER NOT NULL, `pinOrder` INTEGER NOT NULL, `manualOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `locked` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `reminderAt` INTEGER)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `blocksJson` TEXT NOT NULL, `plainText` TEXT NOT NULL, `preview` TEXT NOT NULL, `categoryId` INTEGER, `pinned` INTEGER NOT NULL, `pinOrder` INTEGER NOT NULL, `manualOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `locked` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `reminderAt` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -67,6 +67,12 @@
           {
             "fieldPath": "plainText",
             "columnName": "plainText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "preview",
+            "columnName": "preview",
             "affinity": "TEXT",
             "notNull": true
           },
@@ -579,7 +585,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9fe7031e2d0f125ccd7e80b73883e0d4')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bf3a27bc0232acbb3eb5cbb131e335a1')"
     ]
   }
 }

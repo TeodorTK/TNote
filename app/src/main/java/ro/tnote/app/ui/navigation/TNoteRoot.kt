@@ -66,7 +66,7 @@ fun TNoteRoot(widthClass: WindowWidthSizeClass) {
                 }
             }
             when (tab) {
-                Tab.NOTES -> NotesScreen()
+                Tab.NOTES -> NotesScreen(twoPane = useRail)
                 Tab.TODO -> TodoScreen()
                 Tab.CALENDAR -> CalendarScreen()
                 Tab.SETTINGS -> SettingsScreen()

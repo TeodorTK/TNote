@@ -14,21 +14,28 @@ Legendă status: ✅ gata · 🚧 parțial · ⬜ de făcut. „Unde" = fișieru
 ## Arhitectură
 MVVM + Clean (ui/domain/data), 1 Activity, Compose M3, Room+FTS4, DataStore, Hilt, Glance, WorkManager, AlarmManager.setAlarmClock. WindowSizeClass: bară jos (compact) / rail (medium+).
 
-## Note
+## Note (etapa 2)
 | Funcție | Status | Unde |
 |---|---|---|
-| Schema DB notițe, FTS4, coș (deletedAt) | ✅ | data/db/Entities.kt, Daos.kt (NoteDao) |
-| Editor pe blocuri (paragraf+format, H1-3, bule, numerotat, checkbox, imagine, document, separator, tabel, indentare) | ⬜ | ui/notes/ + domain/blocks |
-| Tabel cu formule (=A1+B2*3, SUM/AVG/MIN/MAX) | ⬜ | domain/formula |
-| Undo/Redo, autosave | ⬜ | ui/notes |
-| Pin max 15 | ⬜ | NoteDao.pinnedCount |
-| Sortare (modificare/creare/titlu/manual) | ⬜ | NoteDao + ui |
-| Coș 30 zile + ștergere definitivă (cere auth) | ⬜ | NoteDao.purgeTrashBefore + WorkManager |
-| Căutare titlu+conținut (fără diacritice) | 🚧 | NoteDao.search |
-| Memento (notificare generică, icon, expirat altă culoare, deep link) | ⬜ | alarm/ |
-| Categorii, culoare/etichetă, arhivă, blocare per notiță, șabloane | ⬜ | |
-| Partajare către TNote (text/poze) | ⬜ | manifest intent-filter |
-| Export notiță: clipboard, .md, PDF, .tnote | ⬜ | backup/export |
+| Schema DB notițe + FTS4 + coș (deletedAt), proiecție `NoteListItem` (fără JSON greu) | ✅ | data/db/Entities.kt, Daos.kt (NoteDao) |
+| Model blocuri + JSON | ✅ | domain/blocks/Block.kt, BlockCodec.kt |
+| Format inline (B/I/U/S, culoare, evidențiere) pe span-uri | ✅ | domain/blocks/Spans.kt, ui/notes/RichText.kt. Fără selecție = tot blocul |
+| Editor: paragraf, H1-3, buline, numerotat, checkbox (tăiat), indentare, Enter/Backspace ca în liste | ✅ | ui/notes/NoteEditor.kt, EditorViewModel.kt |
+| Imagini + documente (copiate în filesDir/attachments, deschise via FileProvider) | ✅ | data/AttachmentStore.kt, NoteEditor.kt |
+| Tabel + formule (=A1+B2*3, SUM/AVG/MIN/MAX/COUNT, intervale, #DIV/0 #CYCLE) | ✅ | domain/formula/SheetEvaluator.kt, ui/notes/TableBlock.kt (+teste) |
+| Undo/Redo (100 pași, tastarea grupată 1s), autosave 600ms + la ieșire | ✅ | EditorViewModel |
+| Pin max 15 | ✅ | NotesRepository.togglePin |
+| Sortare: modificare/creare/titlu/manual (manual = mută sus/jos din meniu long-press) | ✅ | NotesViewModel, DataStore `notes_sort`. Drag&drop NU e făcut |
+| Coș: 30 zile (purge la pornire + la deschiderea coșului), restaurare, ștergere definitivă, golire | ✅ | NotesRepository, TrashScreen.kt. Cere auth la etapa 5 |
+| Căutare titlu+conținut, prefix, fără diacritice | ✅ | NotesRepository.observe, NoteText.searchText |
+| Export notiță: copiază text/Markdown, partajează text, fișier .md | ✅ | domain/blocks/NoteText.kt, ui/common/Share.kt |
+| Tabletă: listă + editor pe 2 panouri | ✅ | NotesScreen(twoPane) |
+| Memento (notificare generică, icon, expirat altă culoare, deep link) | ⬜ etapa 3 (infrastructura de alarme). Iconița din card există deja (reminderAt) | alarm/ |
+| Categorii/etichete pe notițe, filtrare | ⬜ etapa 5 (categoryId în DB) | |
+| Arhivă, blocare per notiță, șabloane, partajare către TNote | ⬜ | |
+| Export PDF, .tnote per notiță | ⬜ etapa 6 | |
+
+Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de bloc depinde de tastatură (există și Enter pe element gol pentru a ieși din listă); formatarea fără selecție se aplică pe tot blocul.
 
 ## Todo
 | Funcție | Status | Unde |
@@ -69,4 +76,4 @@ MVVM + Clean (ui/domain/data), 1 Activity, Compose M3, Room+FTS4, DataStore, Hil
 | Calendar lunar (nr. taskuri/zi, ◀ ▶, tap zi) | ⬜ |
 
 ## Etape
-1 ✅ schelet · 2 Note · 3 Todo+alarme · 4 Calendar · 5 Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat
+1 ✅ schelet · 2 ✅ Note · 3 Todo+alarme · 4 Calendar · 5 Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat

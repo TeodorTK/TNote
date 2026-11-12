@@ -20,16 +20,20 @@ source ./env.sh            # JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME -> ./.too
 - `di/AppModule.kt` Hilt
 - `ui/theme/Theme.kt` ThemeVariant + AccentColor + TNoteTheme
 - `ui/navigation/TNoteRoot.kt` bară jos (telefon) / rail (tabletă)
-- `ui/{notes,todo,calendar,settings}/` ecrane (notes/todo/calendar = placeholder deocamdată)
-- viitor: `domain/` (use-case, recurență, formule), `alarm/`, `widget/`, `backup/`
+- `domain/blocks/` Block, Spans, BlockCodec, NoteText(export/căutare) · `domain/formula/SheetEvaluator.kt`
+- `data/NotesRepository.kt`, `data/AttachmentStore.kt`
+- `ui/notes/` NotesScreen (listă+2 panouri), NoteEditor, EditorViewModel (undo/autosave), TableBlock, TrashScreen
+- `ui/{todo,calendar,settings}/` (todo/calendar = placeholder)
+- viitor: `alarm/`, `widget/`, `backup/`, `security/`
 
 ## Convenții
 - MVVM: Composable -> @HiltViewModel -> Repository/DAO (Flow). Fără logică în Composable.
 - Stringuri doar în `res/values` + `res/values-ro`. Nu hardcoda texte.
 - Notificările sunt GENERICE (nu arată titluri). Tap -> deep link la element.
 - Fără servicii permanente: se programează doar următoarea apariție (AlarmManager), reprogramare la BOOT/TIME_SET.
+- FTS: NU folosi `@Insert(REPLACE)` pe `note` (ocolește trigger-ele). Folosește insert/update.
 - Schimbi schema Room -> bump `version` + Migration + test. Nu folosi `fallbackToDestructiveMigration`.
 - Backup automat în folder SAF ales de utilizator, FĂRĂ criptare (decizie utilizator). Format `.tnote` = ZIP(data.json + attachments/).
 
 ## Starea curentă
-Etapa 1 gata (schelet, temă, navigare, DB). Urmează: 2 Note, 3 Todo+alarme, 4 Calendar, 5 Settings, 6 Backup/export, 7 Widgeturi, 8 Release.
+Etapele 1-2 gata (schelet; Note complet exceptând memento/categorii). Urmează: 3 Todo+alarme+mementouri, 4 Calendar, 5 Settings, 6 Backup/export, 7 Widgeturi, 8 Release.

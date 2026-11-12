@@ -16,13 +16,35 @@ interface CategoryDao {
     @Delete suspend fun delete(c: CategoryEntity)
 }
 
+data class NoteListItem(
+    val id: Long,
+    val title: String,
+    val preview: String,
+    val pinned: Boolean,
+    val pinOrder: Int,
+    val manualOrder: Int,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val categoryId: Long?,
+    val reminderAt: Long?,
+    val deletedAt: Long?,
+    val locked: Boolean,
+)
+
+private const val LIST_COLS =
+    "note.id, note.title, note.preview, note.pinned, note.pinOrder, note.manualOrder, note.createdAt, " +
+        "note.updatedAt, note.categoryId, note.reminderAt, note.deletedAt, note.locked"
+
 @Dao
 interface NoteDao {
-    @Query("SELECT * FROM note WHERE deletedAt IS NULL AND archived = 0 ORDER BY pinned DESC, updatedAt DESC")
-    fun observeActive(): Flow<List<NoteEntity>>
+    @Query("SELECT $LIST_COLS FROM note WHERE deletedAt IS NULL AND archived = 0")
+    fun observeActive(): Flow<List<NoteListItem>>
 
-    @Query("SELECT * FROM note WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
-    fun observeTrash(): Flow<List<NoteEntity>>
+    @Query("SELECT $LIST_COLS FROM note WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
+    fun observeTrash(): Flow<List<NoteListItem>>
+
+    @Query("SELECT $LIST_COLS FROM note JOIN note_fts ON note.rowid = note_fts.rowid WHERE note_fts MATCH :query AND note.deletedAt IS NULL AND note.archived = 0")
+    fun search(query: String): Flow<List<NoteListItem>>
 
     @Query("SELECT * FROM note WHERE id = :id")
     suspend fun get(id: Long): NoteEntity?
@@ -30,11 +52,18 @@ interface NoteDao {
     @Query("SELECT COUNT(*) FROM note WHERE pinned = 1 AND deletedAt IS NULL")
     suspend fun pinnedCount(): Int
 
-    @Query("SELECT note.* FROM note JOIN note_fts ON note.rowid = note_fts.rowid WHERE note_fts MATCH :query AND note.deletedAt IS NULL")
-    fun search(query: String): Flow<List<NoteEntity>>
+    @Query("SELECT COALESCE(MIN(manualOrder), 0) FROM note")
+    suspend fun minManualOrder(): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(n: NoteEntity): Long
+    // NU folosim REPLACE: ar ocoli trigger-ele FTS.
+    @Insert suspend fun insert(n: NoteEntity): Long
     @Update suspend fun update(n: NoteEntity)
+
+    @Query("UPDATE note SET pinned = :pinned, pinOrder = :order WHERE id = :id")
+    suspend fun setPinned(id: Long, pinned: Boolean, order: Int)
+
+    @Query("UPDATE note SET manualOrder = :order WHERE id = :id")
+    suspend fun setManualOrder(id: Long, order: Int)
 
     @Query("UPDATE note SET deletedAt = :now, pinned = 0, reminderAt = NULL WHERE id = :id")
     suspend fun moveToTrash(id: Long, now: Long)
@@ -42,12 +71,26 @@ interface NoteDao {
     @Query("UPDATE note SET deletedAt = NULL WHERE id = :id")
     suspend fun restore(id: Long)
 
+    @Query("SELECT blocksJson FROM note WHERE id = :id")
+    suspend fun blocksOf(id: Long): String?
+
+    @Query("SELECT blocksJson FROM note WHERE deletedAt IS NOT NULL")
+    suspend fun trashedBlocks(): List<String>
+
     @Query("DELETE FROM note WHERE id = :id")
     suspend fun deleteForever(id: Long)
+
+    @Query("DELETE FROM note WHERE deletedAt IS NOT NULL")
+    suspend fun emptyTrash()
+
+    @Query("SELECT id, blocksJson FROM note WHERE deletedAt IS NOT NULL AND deletedAt < :before")
+    suspend fun expiredTrash(before: Long): List<ExpiredNote>
 
     @Query("DELETE FROM note WHERE deletedAt IS NOT NULL AND deletedAt < :before")
     suspend fun purgeTrashBefore(before: Long): Int
 }
+
+data class ExpiredNote(val id: Long, val blocksJson: String)
 
 @Dao
 interface TodoDao {

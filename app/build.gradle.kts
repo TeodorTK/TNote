@@ -80,4 +80,6 @@ dependencies {
     implementation(libs.glance.m3)
     implementation(libs.work)
     implementation(libs.coroutines.android)
+    implementation(libs.coil.compose)
+    testImplementation("junit:junit:4.13.2")
 }

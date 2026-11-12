@@ -18,20 +18,24 @@ private val Context.dataStore by preferencesDataStore("settings")
 data class AppSettings(
     val theme: ThemeVariant = ThemeVariant.GRAPHITE,
     val accent: AccentColor = AccentColor.TEAL,
+    val notesSort: String = "UPDATED",
 )
 
 @Singleton
 class SettingsRepository @Inject constructor(@ApplicationContext private val ctx: Context) {
     private val kTheme = stringPreferencesKey("theme")
     private val kAccent = stringPreferencesKey("accent")
+    private val kNotesSort = stringPreferencesKey("notes_sort")
 
     val settings: Flow<AppSettings> = ctx.dataStore.data.map { it.toSettings() }
 
     suspend fun setTheme(v: ThemeVariant) = ctx.dataStore.edit { it[kTheme] = v.name }
     suspend fun setAccent(a: AccentColor) = ctx.dataStore.edit { it[kAccent] = a.name }
+    suspend fun setNotesSort(v: String) = ctx.dataStore.edit { it[kNotesSort] = v }
 
     private fun Preferences.toSettings() = AppSettings(
         theme = this[kTheme]?.let { runCatching { ThemeVariant.valueOf(it) }.getOrNull() } ?: ThemeVariant.GRAPHITE,
         accent = this[kAccent]?.let { runCatching { AccentColor.valueOf(it) }.getOrNull() } ?: AccentColor.TEAL,
+        notesSort = this[kNotesSort] ?: "UPDATED",
     )
 }
