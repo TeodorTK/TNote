@@ -50,7 +50,13 @@ object Notifications {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        val text = ctx.getString(if (type == DeepLink.TYPE_NOTE) R.string.notif_reminder_note else R.string.notif_reminder_todo)
+        val text = ctx.getString(
+            when (type) {
+                DeepLink.TYPE_NOTE -> R.string.notif_reminder_note
+                DeepLink.TYPE_CAL -> R.string.notif_reminder_cal
+                else -> R.string.notif_reminder_todo
+            },
+        )
         val n = NotificationCompat.Builder(ctx, CH_REMINDERS)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(ctx.getString(R.string.app_name))

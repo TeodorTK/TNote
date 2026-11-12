@@ -49,6 +49,7 @@ fun TNoteRoot(widthClass: WindowWidthSizeClass) {
         when (link?.type) {
             ro.tnote.app.alarm.DeepLink.TYPE_NOTE -> tab = Tab.NOTES
             ro.tnote.app.alarm.DeepLink.TYPE_TODO -> tab = Tab.TODO
+            ro.tnote.app.alarm.DeepLink.TYPE_CAL -> tab = Tab.CALENDAR
         }
     }
 
@@ -76,7 +77,7 @@ fun TNoteRoot(widthClass: WindowWidthSizeClass) {
             when (tab) {
                 Tab.NOTES -> NotesScreen(twoPane = useRail)
                 Tab.TODO -> TodoScreen(twoPane = useRail)
-                Tab.CALENDAR -> CalendarScreen()
+                Tab.CALENDAR -> CalendarScreen(twoPane = useRail)
                 Tab.SETTINGS -> SettingsScreen()
             }
         }

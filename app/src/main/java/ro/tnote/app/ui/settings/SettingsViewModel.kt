@@ -16,5 +16,6 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(private val repo: SettingsRepository) : ViewModel() {
     val settings = repo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
     fun setTheme(v: ThemeVariant) = viewModelScope.launch { repo.setTheme(v) }
+    fun setCalendarNotify(v: Boolean) = viewModelScope.launch { repo.setCalendarNotifyDefault(v) }
     fun setAccent(a: AccentColor) = viewModelScope.launch { repo.setAccent(a) }
 }

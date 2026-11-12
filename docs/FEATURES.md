@@ -56,20 +56,29 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 - Android 13+: POST_NOTIFICATIONS cerut la deschiderea dialogului de memento/alarmă.
 - ⬜ Ecran per producător pentru optimizare baterie (etapa 5). ⬜ Sonerie/vibrație implicite din Setări (etapa 5; acum default = alarma sistemului, vibrație Standard).
 
-## Calendar
+## Calendar (etapa 4)
 | Funcție | Status | Unde |
 |---|---|---|
-| Schema task + recurență + ocurențe | ✅ | Entities.kt, CalendarDao |
-| Vedere lună (indicatori nr. taskuri), swipe, alegere lună/an | ⬜ | ui/calendar/ |
-| Vedere zi 00–23, mai multe taskuri/oră, all-day, durată, bifat | ⬜ | |
-| Recurență: zilnic/săptămânal/lunar/anual/N zile, până la dată sau infinit | ⬜ | domain/recurrence |
-| Notificare (implicit pe, la ora taskului sau oră aleasă) + alarmă cu offset | ⬜ | alarm/ |
-| Vedere agendă + săptămână, sărbători RO (Paște ortodox), import .ics, export .ics | ⬜ | |
+| Schema task + recurență + ocurențe (bifat/sărit per zi în `task_occurrence`) | ✅ | Entities.kt, CalendarDao |
+| Vedere lună: swipe (pager ±100 ani), alegere lună/an, „Azi”, indicatori puncte sau `n/total`, prima zi a săptămânii după locale | ✅ | ui/calendar/MonthView.kt, CalendarScreen.kt |
+| Vedere zi: secțiune „toată ziua” + axă 00–23, mai multe taskuri/oră, tap pe oră = task nou la ora aceea, bifare, iconițe repetare/alarmă/notificare | ✅ | ui/calendar/DayView.kt |
+| Editor task: titlu, descriere, dată, toată ziua, start/sfârșit, categorie (o singură), repetare, notificare, alarmă | ✅ | ui/calendar/TaskEditor.kt |
+| Recurență: zilnic, săptămânal (zile), lunar (clamp la ultima zi), anual (29 feb -> 28), la N zile; până la dată sau la nesfârșit; ștergere „doar această apariție” / toate | ✅ | domain/calendar/Recurrence.kt (+teste) |
+| Notificare (implicit pornită, setare globală; la ora taskului sau la o oră aleasă în ziua respectivă; toată ziua = 09:00 dacă nu e oră aleasă) | ✅ | domain/calendar/CalendarSchedule, AlarmScheduler.scheduleCalendarTask |
+| Alarmă cu offset: atunci/5/10/15 min/1h/2h/1 zi/2 zile înainte (sonerie și vibrație implicite) | ✅ | AlarmService (EXTRA_CAL_ID), Kind.CAL_ALARM/CAL_SNOOZE |
+| Bifat = nu mai notifică acea apariție; se reprogramează următoarea | ✅ | CalendarRepository.setDone |
+| Sărbători legale RO (Paște ortodox calculat offline), vizibile doar când limba e română | ✅ | domain/calendar/RoHolidays |
+| Export: ziua ca text, ziua/taskul ca .ics (cu RRULE) | ✅ | domain/calendar/Ics, CalendarScreen |
+| Tabletă: lună + zi alăturat | ✅ | CalendarScreen(twoPane) |
+| Vedere agendă și săptămână, import .ics | ⬜ (rămase din ideile extra) | |
+| Gestionare categorii (editare/ștergere/culori) | ⬜ etapa 5 (acum: creare rapidă din editorul de task) | |
+| Sonerie/vibrație implicite din Setări pentru alarmele calendarului | ⬜ etapa 5 | |
 
 ## Settings
 | Funcție | Status | Unde |
 |---|---|---|
 | Teme dark (Graphite/AMOLED/Midnight/Forest/Plum) + 7 accente | ✅ | ui/theme/Theme.kt, ui/settings/ |
+| Notificare implicită calendar (comutator) | ✅ | SettingsRepository.calendarNotifyDefault |
 | Amprentă/PIN (app + coș), blocare 5 min, ascunde în recents | ⬜ | security/ |
 | Limbă (sistem / RO / EN) | 🚧 locales_config.xml există, UI lipsă | |
 | Sonerie + vibrație implicite, notificare calendar implicită | ⬜ | |
@@ -86,4 +95,4 @@ Limitări cunoscute etapa 2: nu e testat pe dispozitiv; Backspace la început de
 | Calendar lunar (nr. taskuri/zi, ◀ ▶, tap zi) | ⬜ |
 
 ## Etape
-1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 Calendar · 5 Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat
+1 ✅ schelet · 2 ✅ Note · 3 ✅ Todo+alarme+mementouri · 4 ✅ Calendar · 5 Settings · 6 Backup/export · 7 Widgeturi · 8 Optimizare+release semnat

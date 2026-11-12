@@ -187,15 +187,22 @@ interface TodoDao {
 
 @Dao
 interface CalendarDao {
-    @Query("SELECT * FROM calendar_task ORDER BY dateEpochDay, startMinute")
+    @Query("SELECT * FROM calendar_task")
     fun observeAll(): Flow<List<CalendarTaskEntity>>
+
+    @Query("SELECT * FROM calendar_task")
+    suspend fun allTasks(): List<CalendarTaskEntity>
 
     @Query("SELECT * FROM calendar_task WHERE id = :id")
     suspend fun get(id: Long): CalendarTaskEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(t: CalendarTaskEntity): Long
+    @Insert suspend fun insert(t: CalendarTaskEntity): Long
+    @Update suspend fun update(t: CalendarTaskEntity)
+
     @Query("DELETE FROM calendar_task WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM task_occurrence WHERE taskId = :id") suspend fun deleteOccurrences(id: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertOccurrence(o: TaskOccurrenceEntity)
     @Query("SELECT * FROM task_occurrence") fun observeOccurrences(): Flow<List<TaskOccurrenceEntity>>
+    @Query("SELECT * FROM task_occurrence WHERE taskId = :id") suspend fun occurrencesOf(id: Long): List<TaskOccurrenceEntity>
 }

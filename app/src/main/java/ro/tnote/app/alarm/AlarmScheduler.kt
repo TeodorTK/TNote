@@ -7,9 +7,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
+import ro.tnote.app.data.db.CalendarDao
+import ro.tnote.app.data.db.CalendarTaskEntity
 import ro.tnote.app.data.db.NoteDao
 import ro.tnote.app.data.db.TodoDao
 import ro.tnote.app.domain.alarm.AlarmTime
+import ro.tnote.app.domain.calendar.CalendarSchedule
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,8 +26,12 @@ class AlarmScheduler @Inject constructor(
     @ApplicationContext private val ctx: Context,
     private val noteDao: NoteDao,
     private val todoDao: TodoDao,
+    private val calendarDao: CalendarDao,
 ) {
-    enum class Kind(val code: String) { NOTE("note"), TODO("todo"), ALARM("alarm"), SNOOZE("snooze") }
+    enum class Kind(val code: String) {
+        NOTE("note"), TODO("todo"), ALARM("alarm"), SNOOZE("snooze"),
+        CAL_NOTIFY("calnotify"), CAL_ALARM("calalarm"), CAL_SNOOZE("calsnooze")
+    }
 
     private val am get() = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
@@ -53,10 +60,12 @@ class AlarmScheduler @Inject constructor(
 
     fun cancelReminder(kind: Kind, id: Long) = cancel(kind, id)
 
-    fun scheduleAlarm(listId: Long, atMillis: Long, snooze: Boolean = false) {
-        val kind = if (snooze) Kind.SNOOZE else Kind.ALARM
+    fun scheduleAlarm(listId: Long, atMillis: Long, snooze: Boolean = false) =
+        scheduleAlarmClock(if (snooze) Kind.SNOOZE else Kind.ALARM, listId, atMillis, DeepLink.TYPE_TODO)
+
+    fun scheduleAlarmClock(kind: Kind, listId: Long, atMillis: Long, linkType: String) {
         val p = pi(kind, listId)!!
-        val show = Notifications.openAppIntent(ctx, DeepLink.TYPE_TODO, listId)
+        val show = Notifications.openAppIntent(ctx, linkType, listId)
         runCatching { am.setAlarmClock(AlarmManager.AlarmClockInfo(atMillis, show), p) }
             .onFailure { runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, p) } }
     }
@@ -64,6 +73,22 @@ class AlarmScheduler @Inject constructor(
     fun cancelAlarm(listId: Long) {
         cancel(Kind.ALARM, listId)
         cancel(Kind.SNOOZE, listId)
+    }
+
+    /** Programeaza urmatoarea notificare si urmatoarea alarma pentru un task din calendar. */
+    suspend fun scheduleCalendarTask(t: CalendarTaskEntity) {
+        cancel(Kind.CAL_NOTIFY, t.id)
+        cancel(Kind.CAL_ALARM, t.id)
+        val excluded = calendarDao.occurrencesOf(t.id).filter { it.done || it.skipped }.map { it.dateEpochDay }.toSet()
+        val tr = CalendarSchedule.nextTriggers(t, excluded, ZonedDateTime.now())
+        tr.notifyAt?.let { scheduleReminder(Kind.CAL_NOTIFY, t.id, it.toInstant().toEpochMilli()) }
+        tr.alarmAt?.let { scheduleAlarmClock(Kind.CAL_ALARM, t.id, it.toInstant().toEpochMilli(), DeepLink.TYPE_CAL) }
+    }
+
+    suspend fun scheduleCalendarTask(id: Long) { calendarDao.get(id)?.let { scheduleCalendarTask(it) } }
+
+    fun cancelCalendarTask(id: Long) {
+        cancel(Kind.CAL_NOTIFY, id); cancel(Kind.CAL_ALARM, id); cancel(Kind.CAL_SNOOZE, id)
     }
 
     private fun cancel(kind: Kind, id: Long) {
@@ -81,5 +106,6 @@ class AlarmScheduler @Inject constructor(
                 if (next != null) scheduleAlarm(l.id, next.toInstant().toEpochMilli())
             }
         }
+        for (t in calendarDao.allTasks()) scheduleCalendarTask(t)
     }
 }

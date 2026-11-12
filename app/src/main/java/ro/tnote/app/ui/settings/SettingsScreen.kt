@@ -32,6 +32,10 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                 Text(stringResource(v.label))
             }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(ro.tnote.app.R.string.settings_calendar_notify), Modifier.weight(1f))
+            androidx.compose.material3.Switch(checked = s.calendarNotifyDefault, onCheckedChange = vm::setCalendarNotify)
+        }
         Text(
             stringResource(ro.tnote.app.R.string.settings_accent),
             style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp),

@@ -11,7 +11,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@AndroidEntryPoint
 class AlarmReceiver : BroadcastReceiver() {
+    @Inject lateinit var scheduler: AlarmScheduler
+
     override fun onReceive(ctx: Context, intent: Intent) {
         val kind = intent.getStringExtra(EXTRA_KIND) ?: return
         val id = intent.getLongExtra(EXTRA_ID, -1)
@@ -19,6 +22,21 @@ class AlarmReceiver : BroadcastReceiver() {
         when (kind) {
             AlarmScheduler.Kind.NOTE.code -> Notifications.showReminder(ctx, DeepLink.TYPE_NOTE, id)
             AlarmScheduler.Kind.TODO.code -> Notifications.showReminder(ctx, DeepLink.TYPE_TODO, id)
+            AlarmScheduler.Kind.CAL_NOTIFY.code -> {
+                Notifications.showReminder(ctx, DeepLink.TYPE_CAL, id)
+                val pending = goAsync()
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    try { scheduler.scheduleCalendarTask(id) } finally { pending.finish() }
+                }
+            }
+            AlarmScheduler.Kind.CAL_ALARM.code, AlarmScheduler.Kind.CAL_SNOOZE.code -> {
+                val svc = Intent(ctx, AlarmService::class.java).apply {
+                    action = AlarmService.ACTION_START
+                    putExtra(AlarmService.EXTRA_CAL_ID, id)
+                    putExtra(AlarmService.EXTRA_SNOOZE, kind == AlarmScheduler.Kind.CAL_SNOOZE.code)
+                }
+                ContextCompat.startForegroundService(ctx, svc)
+            }
             AlarmScheduler.Kind.ALARM.code, AlarmScheduler.Kind.SNOOZE.code -> {
                 val svc = Intent(ctx, AlarmService::class.java).apply {
                     action = AlarmService.ACTION_START

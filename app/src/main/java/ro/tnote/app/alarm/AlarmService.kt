@@ -38,6 +38,7 @@ class AlarmService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var listId = -1L
+    private var calId = -1L
     private var running = false
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -48,13 +49,16 @@ class AlarmService : Service() {
             ACTION_STOP -> { stopAlarm(); return START_NOT_STICKY }
         }
         listId = intent?.getLongExtra(EXTRA_LIST_ID, -1) ?: -1
+        calId = intent?.getLongExtra(EXTRA_CAL_ID, -1) ?: -1
         val isSnooze = intent?.getBooleanExtra(EXTRA_SNOOZE, false) ?: false
         startForegroundCompat()
         if (running) return START_NOT_STICKY
         running = true
         scope.launch(Dispatchers.IO) {
-            val list = todo.getList(listId)
-            if (!isSnooze) todo.onAlarmFired(listId)
+            val list = if (calId >= 0) null else todo.getList(listId)
+            if (!isSnooze) {
+                if (calId >= 0) scheduler.scheduleCalendarTask(calId) else todo.onAlarmFired(listId)
+            }
             handler.post { startSignals(list) }
         }
         handler.postDelayed({ stopAlarm() }, TIMEOUT_MS)
@@ -133,7 +137,9 @@ class AlarmService : Service() {
     }
 
     private fun snooze() {
-        if (listId >= 0) scheduler.scheduleAlarm(listId, System.currentTimeMillis() + SNOOZE_MS, snooze = true)
+        val at = System.currentTimeMillis() + SNOOZE_MS
+        if (calId >= 0) scheduler.scheduleAlarmClock(AlarmScheduler.Kind.CAL_SNOOZE, calId, at, DeepLink.TYPE_CAL)
+        else if (listId >= 0) scheduler.scheduleAlarm(listId, at, snooze = true)
         stopAlarm()
     }
 
@@ -165,6 +171,7 @@ class AlarmService : Service() {
         const val ACTION_STOP = "ro.tnote.app.alarm.STOP"
         const val ACTION_DISMISSED = "ro.tnote.app.alarm.DISMISSED"
         const val EXTRA_LIST_ID = "listId"
+        const val EXTRA_CAL_ID = "calId"
         const val EXTRA_SNOOZE = "snooze"
         private const val NOTIF_ID = 4242
         private const val TIMEOUT_MS = 5 * 60 * 1000L

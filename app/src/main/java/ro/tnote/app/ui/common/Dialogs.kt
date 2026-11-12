@@ -117,3 +117,32 @@ fun formatDateTime(millis: Long): String =
         .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
 
 fun epochDay(d: LocalDate) = d.toEpochDay()
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickDialog(initialMinute: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+    val st = rememberTimePickerState(initialMinute / 60, initialMinute % 60, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { TimeInput(st) },
+        confirmButton = { TextButton({ onPick(st.hour * 60 + st.minute) }) { Text(stringResource(R.string.ok)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val ps = rememberDatePickerState(initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton({
+                ps.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) } ?: onDismiss()
+            }) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    ) { DatePicker(ps) }
+}
+
+fun formatMinute(m: Int) = "%02d:%02d".format(m / 60, m % 60)

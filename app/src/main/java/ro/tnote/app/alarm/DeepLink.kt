@@ -11,6 +11,7 @@ object DeepLink {
     const val EXTRA_ID = "tnote.id"
     const val TYPE_NOTE = "note"
     const val TYPE_TODO = "todo"
+    const val TYPE_CAL = "cal"
 
     val target = MutableStateFlow<Target?>(null)
 
